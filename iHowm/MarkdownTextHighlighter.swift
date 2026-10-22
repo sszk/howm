@@ -8,6 +8,10 @@ import UIKit
 /// with UITextView. Never apply attributes during a text-storage edit or IME input.
 @MainActor final class MarkdownTextHighlighter: NSObject, @preconcurrency NSTextStorageDelegate {
   static let baseFont = UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
+  private static let headingColor = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? .systemOrange : UIColor(red: 0.65, green: 0.28, blue: 0.04, alpha: 1)
+  }
   static var baseAttributes: [NSAttributedString.Key: Any] {
     [.font: baseFont, .foregroundColor: UIColor.label]
   }
@@ -130,7 +134,7 @@ import UIKit
       // Keep line metrics stable while distinguishing all six levels by weight.
       let weights: [UIFont.Weight] = [.black, .heavy, .bold, .semibold, .medium, .regular]
       attributes[.font] = UIFont.monospacedSystemFont(ofSize: 16, weight: weights[level - 1])
-      attributes[.foregroundColor] = UIColor.label
+      attributes[.foregroundColor] = Self.headingColor
     case .bold, .italic:
       storage.enumerateAttribute(.font, in: span.range) { value, range, _ in
         let font = value as? UIFont ?? Self.baseFont

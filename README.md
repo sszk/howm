@@ -33,7 +33,7 @@ iCloud上の共有フォルダはVS Code側でも保存先に指定する。ア�
 
 最低対応バージョンはアプリ・HowmCoreともにiOS 27。編集UIは既存の`UIViewRepresentable`と`UITextView`を使う。本文は`String`、カーソル・選択はUTF-16の`NSRange`、Undo/Redo・クリップボード・入力設定は従来のUIKitの処理を使う。[AttributedString対応TextEditor](https://developer.apple.com/videos/play/wwdc2025/280/)も再検討したが、選択・Undo・IMEを直接制御する既存実装を継続し、検証済みの編集経路を維持するため採用していない。外部依存の追加はない。
 
-`Sources/HowmCore/MarkdownHighlight.swift`が表示に依存しない範囲・スタイルの解析、`iHowm/MarkdownTextHighlighter.swift`が表示属性の適用を担当する。編集通知を30msまとめ、通常は変更行と前後だけを再解析・装飾する。フェンスの状態変更は後続行の状態が一致するまで伝播する。本文・編集ビュー・`attributedText`全体を装飾のために置き換えない。見出しは同じ文字サイズで太さを変え、行の高さの変動を抑える。
+`Sources/HowmCore/MarkdownHighlight.swift`が表示に依存しない範囲・スタイルの解析、`iHowm/MarkdownTextHighlighter.swift`が表示属性の適用を担当する。編集通知を30msまとめ、通常は変更行と前後だけを再解析・装飾する。フェンスの状態変更は後続行の状態が一致するまで伝播する。本文・編集ビュー・`attributedText`全体を装飾のために置き換えない。見出しはライトモードで濃いオレンジ、ダークモードで明るいシステムオレンジを使い、レベルごとの太さで区別する。文字サイズを保って行の高さの変動を抑える。
 
 装飾はテキスト編集通知の処理後に適用し、属性変更をUndoに登録しない。選択・スクロール位置を保ち、`markedTextRange`が存在する間は属性と入力属性の更新を待機する。ファイル読み書き・ファイル調停・iCloud・下書き保存処理は変更しておらず、装飾を保存しない。
 
