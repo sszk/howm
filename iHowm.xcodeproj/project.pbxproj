@@ -1,0 +1,321 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0000000000000000000000C8 /* iHowm/App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000064 /* iHowm/App.swift */; };
+		0000000000000000000000C9 /* iHowm/Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000065 /* iHowm/Store.swift */; };
+		0000000000000000000000CA /* iHowm/Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000066 /* iHowm/Editor.swift */; };
+		0000000000000000000000CB /* Sources/HowmCore/Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000067 /* Sources/HowmCore/Core.swift */; };
+		000000000000000000000191 /* iHowmTests/AppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000190 /* iHowmTests/AppTests.swift */; };
+		FFCAF08E3080F1F000FA88AB /* iHowm.icon in Resources */ = {isa = PBXBuildFile; fileRef = FFCAF08D3080F1F000FA88AB /* iHowm.icon */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000198 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000004;
+			remoteInfo = iHowm;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		00000000000000000000000A /* iHowm.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = iHowm.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000064 /* iHowm/App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iHowm/App.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000065 /* iHowm/Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iHowm/Store.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000066 /* iHowm/Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iHowm/Editor.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000067 /* Sources/HowmCore/Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/HowmCore/Core.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000190 /* iHowmTests/AppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iHowmTests/AppTests.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000192 /* iHowmTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = iHowmTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FFCAF08D3080F1F000FA88AB /* iHowm.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = iHowm.icon; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000195 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000064 /* iHowm/App.swift */,
+				000000000000000000000065 /* iHowm/Store.swift */,
+				000000000000000000000066 /* iHowm/Editor.swift */,
+				000000000000000000000067 /* Sources/HowmCore/Core.swift */,
+				000000000000000000000190 /* iHowmTests/AppTests.swift */,
+				FFCAF08D3080F1F000FA88AB /* iHowm.icon */,
+				000000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000A /* iHowm.app */,
+				000000000000000000000192 /* iHowmTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000004 /* iHowm */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000015 /* Build configuration list for PBXNativeTarget "iHowm" */;
+			buildPhases = (
+				000000000000000000000005 /* Sources */,
+				000000000000000000000006 /* Frameworks */,
+				000000000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = iHowm;
+			productName = iHowm;
+			productReference = 00000000000000000000000A /* iHowm.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000193 /* iHowmTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000199 /* Build configuration list for PBXNativeTarget "iHowmTests" */;
+			buildPhases = (
+				000000000000000000000194 /* Sources */,
+				000000000000000000000195 /* Frameworks */,
+				000000000000000000000196 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000197 /* PBXTargetDependency */,
+			);
+			name = iHowmTests;
+			productName = iHowmTests;
+			productReference = 000000000000000000000192 /* iHowmTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = 000000000000000000000014 /* Build configuration list for PBXProject "iHowm" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ja;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ja,
+				en,
+				Base,
+			);
+			mainGroup = 000000000000000000000002;
+			productRefGroup = 000000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000004 /* iHowm */,
+				000000000000000000000193 /* iHowmTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FFCAF08E3080F1F000FA88AB /* iHowm.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000196 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0000000000000000000000C8 /* iHowm/App.swift in Sources */,
+				0000000000000000000000C9 /* iHowm/Store.swift in Sources */,
+				0000000000000000000000CA /* iHowm/Editor.swift in Sources */,
+				0000000000000000000000CB /* Sources/HowmCore/Core.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000194 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000191 /* iHowmTests/AppTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000197 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000004 /* iHowm */;
+			targetProxy = 000000000000000000000198 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		00000000000000000000001E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		00000000000000000000001F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		000000000000000000000020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = iHowm;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = M8F8Z67SDK;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = iHowm;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.ihowm;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		000000000000000000000021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = iHowm;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = M8F8Z67SDK;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = iHowm;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.ihowm;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		00000000000000000000019A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.ihowm.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/iHowm.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/iHowm";
+			};
+			name = Debug;
+		};
+		00000000000000000000019B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.ihowm.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/iHowm.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/iHowm";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000014 /* Build configuration list for PBXProject "iHowm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000001E /* Debug */,
+				00000000000000000000001F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000015 /* Build configuration list for PBXNativeTarget "iHowm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000020 /* Debug */,
+				000000000000000000000021 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000199 /* Build configuration list for PBXNativeTarget "iHowmTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000019A /* Debug */,
+				00000000000000000000019B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000001 /* Project object */;
+}
