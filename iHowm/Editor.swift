@@ -22,6 +22,7 @@ struct RawEditor: UIViewRepresentable {
   var initialSelection: NSRange
   var commands: EditorCommands? = nil
   var initialReplacement: TextReplacement? = nil
+  var syntaxHighlighting = true
   func makeUIView(context: Context) -> UITextView {
     let view = UITextView()
     view.delegate = context.coordinator
@@ -38,6 +39,8 @@ struct RawEditor: UIViewRepresentable {
     view.keyboardDismissMode = .interactive
     view.text = text
     view.selectedRange = initialSelection
+    context.coordinator.highlighter.enabled = syntaxHighlighting
+    context.coordinator.highlighter.attach(to: view)
     commands?.view = view
     DispatchQueue.main.async {
       view.scrollRangeToVisible(initialSelection)
@@ -55,6 +58,7 @@ struct RawEditor: UIViewRepresentable {
   }
   func updateUIView(_ view: UITextView, context: Context) {
     context.coordinator.parent = self
+    context.coordinator.highlighter.enabled = syntaxHighlighting
     if !Howm.literalEqual(view.text, text), view.markedTextRange == nil {
       let old = view.selectedRange
       // Programmatic changes use the text input API so Undo remains available.
@@ -67,16 +71,21 @@ struct RawEditor: UIViewRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator(self) }
   final class Coordinator: NSObject, UITextViewDelegate {
     var parent: RawEditor
+    let highlighter = MarkdownTextHighlighter()
     init(_ parent: RawEditor) { self.parent = parent }
     func textViewDidChange(_ view: UITextView) {
+      guard !highlighter.isApplying else { return }
       if view.markedTextRange == nil { parent.text = view.text }
       parent.selection = view.selectedRange
+      highlighter.schedule()
     }
     func textViewDidChangeSelection(_ view: UITextView) {
+      guard !highlighter.isApplying else { return }
       parent.selection = view.selectedRange
       if view.markedTextRange == nil, !Howm.literalEqual(parent.text, view.text) {
         parent.text = view.text
       }
+      highlighter.schedule()
     }
   }
 }
@@ -86,6 +95,7 @@ struct EditorView: View {
   @Environment(\.dismiss) var dismiss
   let target: EditTarget
   @StateObject private var commands = EditorCommands()
+  @AppStorage("markdownHighlighting") private var syntaxHighlighting = true
   @State private var text = ""
   @State private var savedStatus = "端末に保存済み"
   let statusTimer = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
@@ -118,7 +128,7 @@ struct EditorView: View {
                 range: NSRange(
                   location: Howm.offset(line: $0.line, in: text) + $0.range.location,
                   length: $0.range.length), value: Howm.completion($0, today: .local()))
-            }
+            }, syntaxHighlighting: syntaxHighlighting
           ).onChange(of: text) { _, value in store.update(path: target.note.path, text: value) }
         } else {
           ProgressView()
@@ -139,6 +149,7 @@ struct EditorView: View {
         ToolbarItem(placement: .primaryAction) { Button("保存") { save() }.disabled(!dirty) }
         ToolbarItem(placement: .bottomBar) {
           Menu {
+            Toggle("Markdownハイライト", isOn: $syntaxHighlighting)
             Button("取り消す") { commands.undo() }
             Button("やり直す") { commands.redo() }
             Button("リマインダを完了") { complete() }

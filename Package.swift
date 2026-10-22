@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-  name: "HowmCore", platforms: [.iOS(.v17), .macOS(.v14)],
+  name: "HowmCore", platforms: [.iOS("27.0"), .macOS(.v14)],
   products: [.library(name: "HowmCore", targets: ["HowmCore"])],
   targets: [
     .target(name: "HowmCore"), .testTarget(name: "HowmCoreTests", dependencies: ["HowmCore"]),
