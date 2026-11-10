@@ -21,6 +21,12 @@ struct SavedDraft: Codable {
   let text: String
   let baseline: DiskDocument
 }
+enum NoteLinkResolution {
+  case web(URL)
+  case note(Note)
+  case choices([Note])
+  case missing(String)
+}
 
 @MainActor final class Store: ObservableObject {
   @Published var notes: [Note] = []
@@ -345,10 +351,30 @@ struct SavedDraft: Codable {
         .standardizedFileURL
       if destination.path.hasPrefix(root.path + "/") {
         let path = String(destination.path.dropFirst(root.path.count + 1))
-        if let n = notes.first(where: { $0.path == path }) { return n }
+        if let n = notes.filter({ $0.path == path }).min(by: { $0.startLine < $1.startLine }) {
+          return n
+        }
       }
     }
     return nil
+  }
+
+  func resolve(_ link: TappableLink, from note: Note) -> NoteLinkResolution {
+    switch link.destination {
+    case .web(let url): return .web(url)
+    case .note(let target):
+      if let found = follow(target, from: note) { return .note(found) }
+      let results = Howm.search(notes, query: target)
+      if results.count == 1 { return .note(results[0]) }
+      return results.isEmpty ? .missing(target) : .choices(results)
+    }
+  }
+
+  /// Resume an editor after a descendant may have edited/saved the same file.
+  /// Keep the draft's original baseline so external changes still cause conflicts.
+  func editorSnapshot(path: String) -> SavedDraft? {
+    guard let baseline = draftBases[path] ?? disk[path] else { return nil }
+    return SavedDraft(text: drafts[path] ?? baseline.text, baseline: baseline)
   }
 }
 

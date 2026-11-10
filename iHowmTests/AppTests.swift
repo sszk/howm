@@ -5,6 +5,16 @@ import XCTest
 @testable import iHowm
 
 @MainActor final class AppTests: XCTestCase {
+  private func makeWindow(frame: CGRect? = nil) throws -> UIWindow {
+    let scene = try XCTUnwrap(
+      UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first)
+    let window = UIWindow(windowScene: scene)
+    if let frame {
+      window.frame = frame
+    }
+    return window
+  }
+
   func fixture() throws -> URL {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -79,7 +89,7 @@ import XCTest
       text: Binding(get: { text }, set: { text = $0 }),
       selection: Binding(get: { selection }, set: { selection = $0 }), initialSelection: selection)
     let host = UIHostingController(rootView: editor)
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    let window = try makeWindow()
     window.rootViewController = host
     window.makeKeyAndVisible()
     host.view.layoutIfNeeded()
@@ -111,11 +121,296 @@ import XCTest
 }
 
 extension AppTests {
-  private func highlightedView(_ text: String) -> (UIWindow, UITextView, MarkdownTextHighlighter) {
+  private func textView(in view: UIView) -> UITextView? {
+    if let text = view as? UITextView { return text }
+    return view.subviews.lazy.compactMap { self.textView(in: $0) }.first
+  }
+
+  func testLinkHitTestingPreservesEditingAndIgnoresMarginsAndIME() throws {
+    let original =
+      "# A\n😀 [日本語のリンク](https://example.com/long/path/that/wraps)\n"
+      + String(repeating: "本文\n", count: 50)
+      + "https://example.org\n"
+    var source = original
+    var selection = NSRange(location: 0, length: 0)
+    var opened: [TappableLink] = []
+    let links = Howm.linkNotes(Howm.parse(path: "a.md", text: source, modified: Date()))
+      .flatMap { Howm.tappableLinks(in: $0) }
+    let editor = RawEditor(
+      text: Binding(get: { source }, set: { source = $0 }),
+      selection: Binding(get: { selection }, set: { selection = $0 }),
+      initialSelection: selection, syntaxHighlighting: false,
+      linkAt: { offset in links.first { NSLocationInRange(offset, $0.range) } },
+      onOpenLink: { opened.append($0) })
+    let host = UIHostingController(rootView: editor)
+    let window = try makeWindow(frame: CGRect(x: 0, y: 0, width: 240, height: 300))
+    window.rootViewController = host
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+    host.view.layoutIfNeeded()
+    let view = try XCTUnwrap(textView(in: host.view))
+    let coordinator = try XCTUnwrap(view.delegate as? RawEditor.Coordinator)
+    func rects(_ link: TappableLink) throws -> [CGRect] {
+      let start = try XCTUnwrap(
+        view.position(from: view.beginningOfDocument, offset: link.range.location))
+      let end = try XCTUnwrap(view.position(from: start, offset: link.range.length))
+      let range = try XCTUnwrap(view.textRange(from: start, to: end))
+      return view.selectionRects(for: range).map(\.rect).filter { !$0.isEmpty }
+    }
+    for link in links {
+      var index = link.range.location
+      while index < NSMaxRange(link.range) {
+        let character = (source as NSString).rangeOfComposedCharacterSequence(at: index)
+        let start = try XCTUnwrap(
+          view.position(from: view.beginningOfDocument, offset: character.location))
+        let end = try XCTUnwrap(view.position(from: start, offset: character.length))
+        let range = try XCTUnwrap(view.textRange(from: start, to: end))
+        let rect = view.firstRect(for: range)
+        let top = min(max(0, rect.minY - 16), max(0, view.contentSize.height - view.bounds.height))
+        view.setContentOffset(CGPoint(x: 0, y: top), animated: false)
+        view.layoutIfNeeded()
+        let point = CGPoint(x: rect.midX, y: rect.midY)
+        let hit = try XCTUnwrap(
+          coordinator.link(at: point, in: view),
+          "character=\(character) rect=\(rect) bounds=\(view.bounds)")
+        XCTAssertEqual(hit.1, link)
+        index = NSMaxRange(character)
+      }
+    }
+    view.setContentOffset(.zero, animated: false)
+    let rect = try XCTUnwrap(rects(links[0]).first)
+    XCTAssertNil(coordinator.link(at: CGPoint(x: 1, y: rect.midY), in: view))
+    XCTAssertNil(coordinator.link(at: CGPoint(x: view.bounds.maxX - 1, y: rect.midY), in: view))
+    XCTAssertNil(coordinator.link(at: CGPoint(x: rect.midX, y: -20), in: view))
+    let beforeSelection = view.selectedRange
+    XCTAssertTrue(coordinator.activate(links[0], at: links[0].range.location, in: view))
+    XCTAssertEqual(opened, [links[0]])
+    XCTAssertEqual(view.selectedRange, beforeSelection)
+    XCTAssertEqual(Array(view.text.utf16), Array(original.utf16))
+    XCTAssertEqual(Array(source.utf16), Array(original.utf16))
+    // Long-press selection and input still belong to the editable UITextView.
+    XCTAssertTrue(view.isEditable)
+    XCTAssertTrue(view.isSelectable)
+    XCTAssertTrue(view.gestureRecognizers?.contains { $0 is LinkTapGestureRecognizer } == true)
+    view.becomeFirstResponder()
+    view.selectedRange = NSRange(location: view.text.utf16.count, length: 0)
+    view.setMarkedText("にほん", selectedRange: NSRange(location: 3, length: 0))
+    XCTAssertNotNil(view.markedTextRange)
+    XCTAssertFalse(coordinator.activate(links[0], at: links[0].range.location, in: view))
+    XCTAssertNil(coordinator.link(at: CGPoint(x: rect.midX, y: rect.midY), in: view))
+    XCTAssertEqual(opened.count, 1)
+    view.unmarkText()
+    coordinator.parent.linkAt = { _ in nil }
+    XCTAssertFalse(coordinator.activate(links[0], at: links[0].range.location, in: view))
+  }
+
+  func testStoreLinkResolutionAndDraftSnapshots() async throws {
+    UserDefaults.standard.removeObject(forKey: "folderBookmark")
+    let folder = try fixture()
+    defer {
+      try? FileManager.default.removeItem(at: folder)
+      UserDefaults.standard.removeObject(forKey: "folderBookmark")
+      UserDefaults.standard.removeObject(forKey: "drafts:" + folder.path)
+    }
+    try FileManager.default.createDirectory(
+      at: folder.appendingPathComponent("sub"), withIntermediateDirectories: true)
+    try Data("# Origin\nshared\n".utf8).write(to: folder.appendingPathComponent("sub/a.md"))
+    try Data("# First\nunique shared\n# Second\nbody\n".utf8).write(
+      to: folder.appendingPathComponent("b.md"))
+    let store = Store()
+    try store.select(folder)
+    try await loaded(store)
+    let origin = try XCTUnwrap(store.notes.first { $0.path == "sub/a.md" })
+    func resolve(_ target: String) -> NoteLinkResolution {
+      store.resolve(
+        TappableLink(range: NSRange(location: 0, length: 1), destination: .note(target)),
+        from: origin)
+    }
+    guard case .note(let pathNote) = resolve("../b.md") else { return XCTFail("relative path") }
+    XCTAssertEqual(pathNote.title, "First")
+    guard case .note(let keywordNote) = resolve("unique") else { return XCTFail("single result") }
+    XCTAssertEqual(keywordNote.id, pathNote.id)
+    guard case .choices(let choices) = resolve("shared") else { return XCTFail("multiple results") }
+    XCTAssertEqual(choices.count, 2)
+    guard case .missing(let missing) = resolve("missing") else { return XCTFail("missing result") }
+    XCTAssertEqual(missing, "missing")
+    guard case .missing = resolve("../../outside.md") else { return XCTFail("outside root") }
+
+    let base = try store.open(origin)
+    store.update(path: origin.path, text: "# Origin\nparent draft\n")
+    store.update(path: origin.path, text: "# Origin\ndescendant draft\n")
+    var snapshot = try XCTUnwrap(store.editorSnapshot(path: origin.path))
+    XCTAssertEqual(snapshot.text, "# Origin\ndescendant draft\n")
+    XCTAssertEqual(snapshot.baseline.bytes, base.bytes)
+    let saved = try store.save(path: origin.path, text: snapshot.text, baseline: snapshot.baseline)
+    snapshot = try XCTUnwrap(store.editorSnapshot(path: origin.path))
+    XCTAssertEqual(snapshot.baseline.bytes, saved.bytes)
+    XCTAssertEqual(snapshot.text, saved.text)
+    XCTAssertNil(store.drafts[origin.path])
+    store.update(path: origin.path, text: saved.text + "next draft\n")
+    snapshot = try XCTUnwrap(store.editorSnapshot(path: origin.path))
+    try Data("# External\n".utf8).write(to: folder.appendingPathComponent(origin.path))
+    XCTAssertThrowsError(
+      try store.save(path: origin.path, text: snapshot.text, baseline: snapshot.baseline))
+  }
+
+  func testLinkActionsOpenWebURLAndReportFailures() throws {
+    let note = try XCTUnwrap(Howm.parse(path: "a.md", text: "# A", modified: Date()).first)
+    let url = try XCTUnwrap(URL(string: "https://example.com"))
+    var urls: [URL] = []
+    var notes: [Note] = []
+    var choices: [Note] = []
+    var messages: [String] = []
+    var completion: ((Bool) -> Void)?
+    func open(_ resolution: NoteLinkResolution) {
+      NoteLinkActions.open(
+        resolution,
+        openURL: { url, callback in
+          urls.append(url)
+          completion = callback
+        }, openNote: { notes.append($0) }, choose: { choices = $0 }, report: { messages.append($0) }
+      )
+    }
+    open(.web(url))
+    XCTAssertEqual(urls, [url])
+    XCTAssertTrue(messages.isEmpty)
+    completion?(false)
+    XCTAssertEqual(messages, ["このURLを開けませんでした。"])
+    completion?(true)
+    XCTAssertEqual(messages.count, 1)
+    open(.note(note))
+    XCTAssertEqual(notes.map(\.id), [note.id])
+    open(.choices([note, note]))
+    XCTAssertEqual(choices.count, 2)
+    open(.missing("unknown"))
+    XCTAssertEqual(messages.last, "「unknown」に一致するメモがありません。")
+  }
+
+  func testEditorLinksJumpWithinFileAndUseInjectedBrowser() async throws {
+    UserDefaults.standard.removeObject(forKey: "folderBookmark")
+    let folder = try fixture()
+    defer {
+      try? FileManager.default.removeItem(at: folder)
+      UserDefaults.standard.removeObject(forKey: "folderBookmark")
+      UserDefaults.standard.removeObject(forKey: "drafts:" + folder.path)
+    }
+    let original = "# First\r\n[次](%74oken)\r\n[web](https://example.com)\r\n# Second\r\ntoken\r\n"
+    try (Data([0xef, 0xbb, 0xbf]) + Data(original.utf8)).write(
+      to: folder.appendingPathComponent("a.md"))
+    let store = Store()
+    try store.select(folder)
+    try await loaded(store)
+    let note = try XCTUnwrap(store.notes.first { $0.title == "First" })
+    var urls: [URL] = []
+    let host = UIHostingController(
+      rootView:
+        EditorView(target: EditTarget(note: note, line: 0)).environmentObject(store)
+        .environment(
+          \.openURL,
+          OpenURLAction { url in
+            urls.append(url)
+            return .handled
+          }))
+    let window = try makeWindow()
+    window.rootViewController = host
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+    host.view.layoutIfNeeded()
+    for _ in 0..<100 {
+      if textView(in: host.view) != nil { break }
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    let view = try XCTUnwrap(textView(in: host.view))
+    view.becomeFirstResponder()
+    view.selectedRange = NSRange(location: view.text.utf16.count, length: 0)
+    view.insertText("draft")
+    try await Task.sleep(for: .milliseconds(80))
+    let coordinator = try XCTUnwrap(view.delegate as? RawEditor.Coordinator)
+    let next = try XCTUnwrap(
+      coordinator.parent.linkAt?((original as NSString).range(of: "次").location))
+    coordinator.parent.onOpenLink?(next)
+    XCTAssertNil(host.presentedViewController)
+    XCTAssertEqual(view.selectedRange.location, Howm.offset(line: 3, in: original))
+    XCTAssertEqual(view.text, original + "draft")
+    XCTAssertEqual(store.drafts["a.md"], original + "draft")
+    let web = try XCTUnwrap(
+      coordinator.parent.linkAt?((original as NSString).range(of: "web").location))
+    coordinator.parent.onOpenLink?(web)
+    XCTAssertEqual(urls, [URL(string: "https://example.com")!])
+    XCTAssertEqual(
+      try Data(contentsOf: folder.appendingPathComponent("a.md")),
+      Data([0xef, 0xbb, 0xbf]) + Data(original.utf8))
+  }
+
+  func testReturningFromLinkedFileAdoptsLatestDraft() async throws {
+    UserDefaults.standard.removeObject(forKey: "folderBookmark")
+    let folder = try fixture()
+    defer {
+      try? FileManager.default.removeItem(at: folder)
+      UserDefaults.standard.removeObject(forKey: "folderBookmark")
+      UserDefaults.standard.removeObject(forKey: "drafts:" + folder.path)
+    }
+    let original = "# A\n[B](./b.md)\n"
+    try Data(original.utf8).write(to: folder.appendingPathComponent("a.md"))
+    try Data("# B\nbody\n".utf8).write(to: folder.appendingPathComponent("b.md"))
+    let store = Store()
+    try store.select(folder)
+    try await loaded(store)
+    let note = try XCTUnwrap(store.notes.first { $0.path == "a.md" })
+    let host = UIHostingController(
+      rootView:
+        EditorView(target: EditTarget(note: note, line: 0)).environmentObject(store))
+    let window = try makeWindow()
+    window.rootViewController = host
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+    host.view.layoutIfNeeded()
+    for _ in 0..<100 {
+      if textView(in: host.view) != nil { break }
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    let view = try XCTUnwrap(textView(in: host.view))
+    view.becomeFirstResponder()
+    view.selectedRange = NSRange(location: view.text.utf16.count, length: 0)
+    view.insertText("parent draft\n")
+    try await Task.sleep(for: .milliseconds(80))
+    let coordinator = try XCTUnwrap(view.delegate as? RawEditor.Coordinator)
+    let link = try XCTUnwrap(
+      coordinator.parent.linkAt?((original as NSString).range(of: "[B]").location + 1))
+    coordinator.parent.onOpenLink?(link)
+    for _ in 0..<100 {
+      if let presented = host.presentedViewController, !presented.isBeingPresented { break }
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    let presented = try XCTUnwrap(host.presentedViewController)
+    XCTAssertEqual(store.drafts["a.md"], original + "parent draft\n")
+    // Another editor in the link chain changes the ancestor file.
+    let descendant = original + "parent draft\ndescendant draft\n"
+    store.update(path: "a.md", text: descendant)
+    let presentation = presented.presentationController
+    let delegate = presentation?.delegate
+    presented.dismiss(animated: false)
+    if let presentation { delegate?.presentationControllerDidDismiss?(presentation) }
+    for _ in 0..<100 {
+      if view.text == descendant { break }
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertEqual(view.text, descendant)
+    XCTAssertEqual(store.drafts["a.md"], descendant)
+    XCTAssertEqual(
+      try String(contentsOf: folder.appendingPathComponent("a.md"), encoding: .utf8), original)
+    XCTAssertFalse(view.undoManager?.canUndo == true)
+  }
+}
+
+extension AppTests {
+  private func highlightedView(_ text: String) throws
+    -> (UIWindow, UITextView, MarkdownTextHighlighter)
+  {
     let controller = UIViewController()
     let view = UITextView(frame: CGRect(x: 0, y: 0, width: 320, height: 300))
     controller.view.addSubview(view)
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    let window = try makeWindow()
     window.rootViewController = controller
     window.makeKeyAndVisible()
     view.font = MarkdownTextHighlighter.baseFont
@@ -129,7 +424,7 @@ extension AppTests {
 
   func testHighlightingPreservesSourceSelectionScrollAndUndoRedo() throws {
     let source = "# 日本語😀\r\n**bold** and *italic*\r\n" + String(repeating: "line\n", count: 200)
-    let (window, view, highlighter) = highlightedView(source)
+    let (window, view, highlighter) = try highlightedView(source)
     defer { window.isHidden = true }
     let undo = try XCTUnwrap(view.undoManager)
     undo.removeAllActions()
@@ -181,7 +476,7 @@ extension AppTests {
       selection: Binding(get: { selection }, set: { selection = $0 }),
       initialSelection: selection, commands: commands)
     let host = UIHostingController(rootView: editor)
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    let window = try makeWindow()
     window.rootViewController = host
     window.makeKeyAndVisible()
     host.view.layoutIfNeeded()
@@ -204,7 +499,8 @@ extension AppTests {
   }
 
   func testSyntaxRemovalCodePrecedenceAndAdaptiveColors() throws {
-    let (window, view, highlighter) = highlightedView("**bold** `**code**`\n```\n# code\n```\n")
+    let (window, view, highlighter) = try highlightedView(
+      "**bold** `**code**`\n```\n# code\n```\n")
     defer { window.isHidden = true }
     view.selectedRange = NSRange(location: 0, length: 2)
     view.insertText("")
@@ -236,9 +532,9 @@ extension AppTests {
     XCTAssertEqual(inlineFont, MarkdownTextHighlighter.baseFont)
   }
 
-  func testContinuousEditsInLongTextViewKeepSourceAndSelection() {
+  func testContinuousEditsInLongTextViewKeepSourceAndSelection() throws {
     let source = String(repeating: "日本語 **bold** [link](url)\n", count: 2_000)
-    let (window, view, highlighter) = highlightedView(source)
+    let (window, view, highlighter) = try highlightedView(source)
     defer { window.isHidden = true }
     let middle = source.utf16.count / 2
     view.selectedRange = NSRange(location: middle, length: 0)
@@ -256,7 +552,7 @@ extension AppTests {
   }
 
   func testMarkedJapaneseTextDefersAttributesUntilCommitAndReconversion() throws {
-    let (window, view, highlighter) = highlightedView("**日本**\n")
+    let (window, view, highlighter) = try highlightedView("**日本**\n")
     defer { window.isHidden = true }
     view.selectedRange = NSRange(location: 2, length: 2)
     for candidate in ["にほん", "日本", "にっぽん", "日本"] {
@@ -289,7 +585,7 @@ extension AppTests {
 
   func testCopyPasteCutAndCoalescedEditsKeepPlainSource() async throws {
     let source = "# 日本語😀\r\n**bold**\r\n> 引用\r\n"
-    let (window, view, highlighter) = highlightedView(source)
+    let (window, view, highlighter) = try highlightedView(source)
     defer { window.isHidden = true }
     let selection = (source as NSString).range(of: "**bold**\r\n> 引用")
     view.selectedRange = selection
@@ -343,7 +639,7 @@ extension AppTests {
     try store.select(folder)
     try await loaded(store)
     let baseline = try store.open(XCTUnwrap(store.notes.first))
-    let (window, view, highlighter) = highlightedView(baseline.text)
+    let (window, view, highlighter) = try highlightedView(baseline.text)
     defer { window.isHidden = true }
     view.selectedRange = NSRange(location: 0, length: 0)
     view.insertText("前文\r\n")
@@ -378,7 +674,7 @@ extension AppTests {
       initialReplacement: TextReplacement(
         range: range, value: Howm.completion(reminder, today: CivilDate("2026-10-14")!)))
     let host = UIHostingController(rootView: editor)
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    let window = try makeWindow()
     window.rootViewController = host
     window.makeKeyAndVisible()
     host.view.layoutIfNeeded()

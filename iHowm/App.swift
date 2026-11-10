@@ -138,7 +138,7 @@ struct NotesView: View {
             } label: {
               VStack(alignment: .leading, spacing: 4) {
                 Text(hit.note.title).font(.headline)
-                Text("\(hit.line+1): ") + Text(highlight(hit))
+                Text("\(hit.line+1): \(Text(highlight(hit)))")
               }
               .foregroundStyle(Color.primary)
             }
