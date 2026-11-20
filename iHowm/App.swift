@@ -394,63 +394,74 @@ struct CalendarView: View {
   }
   var body: some View {
     NavigationStack {
-      ScrollView {
-        VStack(spacing: 16) {
-          HStack {
-            Button {
-              move(-1)
-            } label: {
-              Image(systemName: "chevron.left")
+      VStack(spacing: 16) {
+        HStack {
+          Button {
+            move(-1)
+          } label: {
+            Image(systemName: "chevron.left")
+          }
+          Spacer()
+          Text(monthTitle).font(.headline)
+          Spacer()
+          Button {
+            move(1)
+          } label: {
+            Image(systemName: "chevron.right")
+          }
+        }.padding(.horizontal)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
+          ForEach(weekdaySymbols, id: \.self) { weekday in
+            Text(weekday).font(.caption).foregroundStyle(Color.secondary)
+          }
+          ForEach(0..<((padding + days + 6) / 7 * 7), id: \.self) { index in
+            let day = index - padding + 1
+            if day >= 1 && day <= days {
+              let d = date(day)
+              CalendarDayCell(
+                  day: day,
+                  date: d,
+                  noteCount: notes(d).count,
+                  isMarked: marked(d),
+                  isSelected: selected == d,
+                  isToday: d == .local(),
+                  select: { selected = d }
+              )
+            } else {
+              Color.clear.frame(height: 44)
             }
-            Spacer()
-            Text(monthTitle).font(.headline)
-            Spacer()
-            Button {
-              move(1)
-            } label: {
-              Image(systemName: "chevron.right")
-            }
-          }.padding(.horizontal)
-          LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
-            ForEach(weekdaySymbols, id: \.self) { weekday in
-              Text(weekday).font(.caption).foregroundStyle(Color.secondary)
-            }
-            ForEach(0..<((padding + days + 6) / 7 * 7), id: \.self) { index in
-              let day = index - padding + 1
-              if day >= 1 && day <= days {
-                let d = date(day)
-                CalendarDayCell(
-                    day: day,
-                    date: d,
-                    noteCount: notes(d).count,
-                    isMarked: marked(d),
-                    isSelected: selected == d,
-                    isToday: d == .local(),
-                    select: { selected = d }
-                )
-              } else {
-                Color.clear.frame(height: 44)
+          }
+        }.padding(.horizontal)
+        VStack(spacing: 6) {
+          Text("\(selected.description) · \(notes(selected).count)メモ")
+            .font(.headline)
+          Divider().padding(.horizontal)
+          ScrollView {
+            LazyVStack(spacing: 16) {
+              if notes(selected).isEmpty {
+                Text("この日のメモはありません").foregroundStyle(Color.secondary)
+              }
+              ForEach(notes(selected)) { n in
+                Button {
+                  open(n, n.startLine, nil)
+                } label: {
+                  NoteRow(note: n, title: n.calendarText(on: selected))
+                    .padding().background(Color.secondary.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                }.padding(.horizontal)
               }
             }
-          }.padding(.horizontal)
-          Text("\(selected.description) · \(notes(selected).count)メモ").font(.headline)
-          if notes(selected).isEmpty { Text("この日のメモはありません").foregroundStyle(Color.secondary) }
-          ForEach(notes(selected)) { n in
-            Button {
-              open(n, n.startLine, nil)
-            } label: {
-              NoteRow(note: n, title: n.calendarText(on: selected))
-                .padding().background(Color.secondary.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            }.padding(.horizontal)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom)
+          }.refreshable { store.refresh() }
+        }.padding(.top, -8)
+      }.padding(.top).navigationTitle("カレンダー")
+        .navigationBarTitleDisplayMode(.inline).toolbar {
+          Button("今日") {
+            month = Date()
+            selected = .local()
           }
-        }.padding(.vertical)
-      }.navigationTitle("カレンダー").toolbar {
-        Button("今日") {
-          month = Date()
-          selected = .local()
         }
-      }.refreshable { store.refresh() }
     }
   }
   func move(_ amount: Int) {
