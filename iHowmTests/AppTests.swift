@@ -409,6 +409,7 @@ extension AppTests {
   {
     let controller = UIViewController()
     let view = UITextView(frame: CGRect(x: 0, y: 0, width: 320, height: 300))
+    view.smartInsertDeleteType = .no
     controller.view.addSubview(view)
     let window = try makeWindow()
     window.rootViewController = controller

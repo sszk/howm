@@ -348,9 +348,10 @@ enum NoteLinkResolution {
       let base = root.appendingPathComponent(note.path).deletingLastPathComponent()
       let destination =
         (target.hasPrefix("/") ? URL(fileURLWithPath: target) : base.appendingPathComponent(target))
-        .standardizedFileURL
-      if destination.path.hasPrefix(root.path + "/") {
-        let path = String(destination.path.dropFirst(root.path.count + 1))
+        .standardizedFileURL.resolvingSymlinksInPath()
+      let canonicalRoot = root.standardizedFileURL.resolvingSymlinksInPath()
+      if destination.path.hasPrefix(canonicalRoot.path + "/") {
+        let path = String(destination.path.dropFirst(canonicalRoot.path.count + 1))
         if let n = notes.filter({ $0.path == path }).min(by: { $0.startLine < $1.startLine }) {
           return n
         }

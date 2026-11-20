@@ -80,6 +80,12 @@ public struct Note: Identifiable, Sendable {
   public let reminders: [Reminder]
   public var links: [HowmLink]
   public var id: String { "\(path):\(startLine)" }
+  public func calendarText(on date: CivilDate) -> String {
+    let matching = reminders.filter { $0.kind != "." && $0.date == date }
+    return matching.isEmpty
+      ? title
+      : matching.map { $0.body.isEmpty ? "本文なし" : $0.body }.joined(separator: "\n")
+  }
 }
 public struct LineHit: Identifiable {
   public let note: Note

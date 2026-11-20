@@ -267,9 +267,10 @@ struct NotesView: View {
 }
 struct NoteRow: View {
   let note: Note
+  var title: String? = nil
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text(note.title).font(.headline).foregroundStyle(Color.primary)
+      Text(title ?? note.title).font(.headline).foregroundStyle(Color.primary)
       Text("\(note.date.description) · \(note.dateSource)").font(.caption).foregroundStyle(
         Color.secondary)
       Text("\(note.path):\(note.startLine+1)").font(.caption2).foregroundStyle(Color.secondary)
@@ -438,8 +439,9 @@ struct CalendarView: View {
             Button {
               open(n, n.startLine, nil)
             } label: {
-              NoteRow(note: n).padding().background(Color.secondary.opacity(0.08)).clipShape(
-                RoundedRectangle(cornerRadius: 12))
+              NoteRow(note: n, title: n.calendarText(on: selected))
+                .padding().background(Color.secondary.opacity(0.08))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
             }.padding(.horizontal)
           }
         }.padding(.vertical)
