@@ -1,6 +1,6 @@
 {
   "name": "pebble-howm-viewer",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "author": "Pebble Howm Viewer contributors",
   "private": true,
   "keywords": ["pebble-app"],

@@ -40,7 +40,7 @@ iPhone の Pebble Core で **Pebble Howm Viewer** の設定を開き、**ウォ�
 - 中ボタンを長押しすると、フォルダーを再取得し、表示中のページを先頭から表示します。
 - 戻るボタンで終了します。
 
-Memo は更新日時の新しい順です。Todo は VS Code の Markdown Howm と同じ浮沈優先度順で、期限超過を色または先頭の `!` で示します。Schedule は iPhone のローカル日付で今日以降の予定を集め、同日の時刻なしの項目に続いて時刻順に並べます。VS Code 拡張と同様に、Todo に浮上した締切は Todo に表示します。
+Memo は更新日時の新しい順です。Todo は VS Code の Markdown Howm と同じ浮沈優先度順で、期限超過を色または日付の直前の `!` で示します。Schedule は iPhone のローカル日付で今日以降の予定を集め、同日の時刻なしの項目に続いて時刻順に並べます。VS Code 拡張と同様に、Todo に浮上した締切は Todo に表示します。
 
 ## 既知の制約
 

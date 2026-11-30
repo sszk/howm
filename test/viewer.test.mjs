@@ -33,9 +33,9 @@ test('renders Markdown and applies upstream Howm reminder rules', () => {
   assert.match(memo, /B日本語 Memo.*☑ Complete/s);
   assert.match(memo, /Link label.*写真.*example\.net.*A \| B/s);
   assert.doesNotMatch(memo, /https:|private/);
-  assert.match(todo, /^E!2026-11-26  overdue\nN2026-11-26  ordinary\n$/);
+  assert.match(todo, /^E• !2026-11-26  overdue\nN• 2026-11-26  ordinary\n$/);
   assert.equal(schedule,
-    'B2026-11-27\nN09:15  morning\nN15:00  afternoon\nB2026-12-25\nNdeadline\n');
+    'B2026-11-27\nN• 09:15  morning\nN• 15:00  afternoon\nB2026-12-25\nN• deadline\n');
 });
 
 test('preserves each memo blank line through Markdown parsing and transfer', () => {
@@ -214,7 +214,7 @@ test('runs the bundled plugin and PKJS with a recursive folder grant and revokes
   nestedFiles.push(['deadline.md', file(Buffer.from('[2026-11-30]! 注文(55%割引)'), time)]);
   time += 300000;
   const todo = await request(21, false, 1);
-  assert.equal(todo.map(packet => packet.Payload || '').join(''), 'N2026-11-30  注文(55%割引)\n');
+  assert.equal(todo.map(packet => packet.Payload || '').join(''), 'N• 2026-11-30  注文(55%割引)\n');
   broken = true;
   assert.equal((await request(3, true)).at(-1).Status, 6);
   broken = false;

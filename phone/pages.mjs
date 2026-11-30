@@ -125,7 +125,7 @@ function* scheduleRows(schedule) {
   let date;
   for (const {note, r} of schedule) {
     if (date !== r.date) yield 'B' + (date = r.date);
-    yield 'N' + (r.time ? r.time + '  ' : '') + (r.text || note.title);
+    yield 'N• ' + (r.time ? r.time + '  ' : '') + (r.text || note.title);
   }
 }
 
@@ -163,7 +163,7 @@ export function makePages(manifest, now) {
   schedule.sort((a, b) => order(a.r.date, b.r.date) || order(a.r.time, b.r.time));
   return [
     blocks(memoRows(notes)),
-    blocks(todos.map(({note, r}) => (r.kind === '!' && r.date < today ? 'E!' : 'N') +
+    blocks(todos.map(({note, r}) => (r.kind === '!' && r.date < today ? 'E• !' : 'N• ') +
       r.date + '  ' + (r.text || note.title))),
     blocks(scheduleRows(schedule)),
   ];
