@@ -196,11 +196,7 @@ public enum Howm {
       var source = "メモ内の日付"
       if date == nil {
         source = "ファイル名の日付"
-        if let m = matches(#"^(\d{4}-\d{2}-\d{2})(?=\D|$)"#, (path as NSString).lastPathComponent)
-          .first
-        {
-          date = CivilDate(capture(m, 1, (path as NSString).lastPathComponent))
-        }
+        date = filenameDate(path)
       }
       if date == nil {
         source = "更新日"
@@ -217,6 +213,28 @@ public enum Howm {
         reminders: reminders, links: links)
     }
   }
+  public static func filenameDate(_ path: String) -> CivilDate? {
+    let name = (path as NSString).lastPathComponent
+    guard let match = matches(#"^([0-9]{4}-[0-9]{2}-[0-9]{2})(?=\D|$)"#, name).first
+    else { return nil }
+    return CivilDate(capture(match, 1, name))
+  }
+
+  public static func latestPath(on day: CivilDate, in files: [String: FileSnapshot]) -> String? {
+    func time(_ path: String) -> String {
+      let name = (path as NSString).lastPathComponent
+      guard let match = matches(#"^.{10}-((?:[01][0-9]|2[0-3])[0-5][0-9][0-5][0-9])(?=\D|$)"#, name).first
+      else { return "" }
+      return capture(match, 1, name)
+    }
+    return files.filter { filenameDate($0.key) == day }.max { a, b in
+      if a.value.modified != b.value.modified { return a.value.modified < b.value.modified }
+      let left = time(a.key), right = time(b.key)
+      if left != right { return left < right }
+      return a.key > b.key
+    }?.key
+  }
+
   public static func sorted(_ notes: [Note]) -> [Note] {
     notes.sorted { a, b in
       if a.modified != b.modified { return a.modified > b.modified }

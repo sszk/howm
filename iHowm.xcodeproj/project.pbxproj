@@ -15,6 +15,7 @@
 		0000000000000000000000CD /* Sources/HowmCore/MarkdownHighlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000069 /* Sources/HowmCore/MarkdownHighlight.swift */; };
 		0000000000000000000000CE /* Sources/HowmCore/NoteLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000006A /* Sources/HowmCore/NoteLinks.swift */; };
 		000000000000000000000191 /* iHowmTests/AppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000190 /* iHowmTests/AppTests.swift */; };
+		000000000000000000000071 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000070 /* Localizable.xcstrings */; };
 		FFCAF08E3080F1F000FA88AB /* iHowm.icon in Resources */ = {isa = PBXBuildFile; fileRef = FFCAF08D3080F1F000FA88AB /* iHowm.icon */; };
 /* End PBXBuildFile section */
 
@@ -39,6 +40,7 @@
 		00000000000000000000006A /* Sources/HowmCore/NoteLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/HowmCore/NoteLinks.swift; sourceTree = SOURCE_ROOT; };
 		000000000000000000000190 /* iHowmTests/AppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iHowmTests/AppTests.swift; sourceTree = SOURCE_ROOT; };
 		000000000000000000000192 /* iHowmTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = iHowmTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000070 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = iHowm/Localizable.xcstrings; sourceTree = "<group>"; };
 		FFCAF08D3080F1F000FA88AB /* iHowm.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = iHowm.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -71,6 +73,7 @@
 				00000000000000000000006A /* Sources/HowmCore/NoteLinks.swift */,
 				000000000000000000000068 /* iHowm/MarkdownTextHighlighter.swift */,
 				000000000000000000000190 /* iHowmTests/AppTests.swift */,
+				000000000000000000000070 /* Localizable.xcstrings */,
 				FFCAF08D3080F1F000FA88AB /* iHowm.icon */,
 				000000000000000000000003 /* Products */,
 			);
@@ -156,6 +159,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				000000000000000000000071 /* Localizable.xcstrings in Resources */,
 				FFCAF08E3080F1F000FA88AB /* iHowm.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

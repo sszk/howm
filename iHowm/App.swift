@@ -1,3 +1,4 @@
+import AppIntents
 import Combine
 import SwiftUI
 import UniformTypeIdentifiers
@@ -7,9 +8,19 @@ import UniformTypeIdentifiers
 #endif
 
 @main struct iHowmApp: App {
-  @StateObject private var store = Store()
+  @StateObject private var store = Store.shared
   var body: some Scene { WindowGroup { ContentView().environmentObject(store) } }
 }
+struct OpenTodayNoteIntent: AppIntent {
+  static let title: LocalizedStringResource = "今日のメモを開く"
+  static var supportedModes: IntentModes { .foreground }
+
+  @MainActor func perform() async throws -> some IntentResult {
+    try await Store.shared.openToday()
+    return .result()
+  }
+}
+
 struct ContentView: View {
   @EnvironmentObject var store: Store
   @Environment(\.scenePhase) var phase
@@ -19,9 +30,12 @@ struct ContentView: View {
   @State private var title = ""
   @State private var bodyText = ""
   @State private var target: EditTarget?
+  @State private var editorOverCreationForm: EditTarget?
+  @State private var showingHistory = false
+  @State private var reading = false
   var body: some View {
     TabView {
-      NotesView(open: open).safeAreaInset(edge: .bottom) { actions }.tabItem {
+      NotesView(open: open, showingHistory: $showingHistory, reading: $reading).safeAreaInset(edge: .bottom) { actions }.tabItem {
         Label("メモ", systemImage: "note.text")
       }
       TodosView(
@@ -60,6 +74,7 @@ struct ContentView: View {
           }
         }
       }
+      .sheet(item: $editorOverCreationForm) { EditorView(target: $0).environmentObject(store) }
     }
     .sheet(item: $target) { EditorView(target: $0).environmentObject(store) }
     .alert(
@@ -69,6 +84,18 @@ struct ContentView: View {
       Button("OK") { store.error = nil }
     } message: {
       Text(store.error ?? "")
+    }
+    .onChange(of: store.todayTarget?.id, initial: true) { _, _ in
+      guard target == nil, editorOverCreationForm == nil, let requested = store.todayTarget else { return }
+      if creating {
+        editorOverCreationForm = requested
+      } else {
+        folderPicker = false
+        showingHistory = false
+        reading = false
+        target = requested
+      }
+      store.todayTarget = nil
     }
     .onChange(of: phase) { _, value in if value == .active { store.refresh() } }
   }
@@ -85,6 +112,16 @@ struct ContentView: View {
         } label: {
           Label("新規", systemImage: "square.and.pencil")
         }
+        Button {
+          Task {
+            do { try await store.openToday() }
+            catch { store.error = error.localizedDescription }
+          }
+        } label: {
+          Label("今日のメモを開く", systemImage: "calendar.badge.clock")
+            .labelStyle(.iconOnly)
+        }
+        .disabled(store.openingToday)
         Spacer()
         Button {
           title = ""
@@ -120,8 +157,8 @@ struct NotesView: View {
   @State private var searching = false
   @State private var searchTask: Task<Void, Never>?
   @State private var limit = 200
-  @State private var showingHistory = false
-  @State private var reading = false
+  @Binding var showingHistory: Bool
+  @Binding var reading: Bool
   @State private var resultSnapshot: [Note] = []
   var results: [Note] { regexMode ? regexResults : Howm.search(store.notes, query: effectiveQuery) }
   var hits: [LineHit] { Howm.lineSearch(store.notes, query: effectiveQuery) }

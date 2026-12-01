@@ -23,6 +23,27 @@ final class CoreTests: XCTestCase {
     XCTAssertEqual(
       Howm.completion(r, today: CivilDate("2026-10-14")!), "[2026-10-14]. [2026-10-21]:!7")
   }
+  func testTodaySelectionUsesFilenameAndDiskModificationTime() throws {
+    let midnight = try XCTUnwrap(Calendar(identifier: .gregorian).date(
+      from: DateComponents(year: 2026, month: 10, day: 15)))
+    let yesterday = CivilDate.local(midnight.addingTimeInterval(-1))
+    let today = CivilDate.local(midnight)
+    let old = FileSnapshot(bytes: Data("[2026-10-15]".utf8), modified: midnight)
+    let new = FileSnapshot(bytes: Data(), modified: midnight.addingTimeInterval(60))
+    let early = "z/2026-10-15-080000.md"
+    let late = "a/2026-10-15-130000-1.md"
+    let previous = "2026-10-14-235959.md"
+    var files = [previous: new, "2026-10-15/untitled.md": new]
+    XCTAssertEqual(Howm.latestPath(on: yesterday, in: files), previous)
+    XCTAssertNil(Howm.latestPath(on: today, in: files))
+    files[early] = new
+    XCTAssertEqual(Howm.latestPath(on: today, in: files), early)
+    files[late] = old
+    XCTAssertEqual(Howm.latestPath(on: today, in: files), early)
+    files[late] = new
+    XCTAssertEqual(Howm.latestPath(on: today, in: files), late)
+  }
+
   func testCRLFAndUTF16() {
     let text = "前文\r\n# 😀\r\n😀 [2026-10-14]+0 x\r\n# 次\r\n"
     let notes = parse(text)

@@ -302,6 +302,15 @@ struct EditorView: View {
           ready = true
         } catch { message = error.localizedDescription }
       }
+      .onChange(of: store.todayTarget?.id, initial: true) { _, _ in
+        guard destination == nil, let requested = store.todayTarget else { return }
+        store.todayTarget = nil
+        keywordPicker = false
+        pickedNote = nil
+        linkPicker = false
+        showLatest = false
+        if requested.note.path != target.note.path { navigate(to: requested.note) }
+      }
       .onReceive(statusTimer) { _ in
         if !dirty { savedStatus = store.cloudStatus(path: target.note.path) }
       }

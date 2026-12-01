@@ -29,6 +29,11 @@ enum NoteLinkResolution {
 }
 
 @MainActor final class Store: ObservableObject {
+  static let shared = Store()
+  @Published var todayTarget: EditTarget?
+  @Published private(set) var openingToday = false
+  private var todayTask: Task<Void, Error>?
+  private var scanIssues: [ScanIssue] = []
   @Published var notes: [Note] = []
   @Published var root: URL?
   @Published var status = "保存先フォルダを選択してください"
@@ -55,7 +60,7 @@ enum NoteLinkResolution {
   private var access = false
   private var presenter: FolderPresenter?
   private var refreshTask: Task<Void, Never>?
-  private var scanning = false
+  private var scanTask: Task<Void, Never>?
   private var rescan = false
   private var folderGeneration = 0
   private var versions: [String: Int] = [:]
@@ -131,34 +136,35 @@ enum NoteLinkResolution {
   }
   func refresh() {
     guard let root else { return }
-    if scanning {
+    if scanTask != nil {
       rescan = true
       return
     }
-    scanning = true
     loading = true
     let generation = folderGeneration
     let maximum = maximumKB
     let startedVersions = versions
-    Task {
+    scanTask = Task {
       let result = await Task.detached(priority: .userInitiated) {
         Self.scan(root, maximumKB: maximum)
       }.value
-      scanning = false
+      scanTask = nil
       if generation == folderGeneration {
+        scanIssues = result.issues
         let changed = disk.filter {
           versions[$0.key, default: 0] != startedVersions[$0.key, default: 0]
         }
-        if result.failures.isEmpty {
-          disk = result.files
-        } else {
-          disk.merge(result.files) { _, new in new }
+        let failures = result.issues.filter { !$0.oversized }
+        if !failures.contains(where: { $0.path == nil }) {
+          let unreadable = Set(failures.compactMap(\.path))
+          disk = disk.filter { unreadable.contains($0.key) }
         }
+        disk.merge(result.files) { _, new in new }
         disk.merge(changed) { _, new in new }
         rebuild()
         status =
           "\(notes.count)メモ · サイズ超過\(result.oversized)件"
-          + (result.failures.isEmpty ? "" : "\n" + result.failures.joined(separator: "\n"))
+          + (failures.isEmpty ? "" : "\n" + failures.map(\.message).joined(separator: "\n"))
       }
       loading = false
       if rescan || generation != folderGeneration {
@@ -167,39 +173,94 @@ enum NoteLinkResolution {
       }
     }
   }
+  func openToday() async throws {
+    if let todayTask { return try await todayTask.value }
+    guard root != nil else {
+      throw NSError(domain: "howm", code: 3, userInfo: [NSLocalizedDescriptionKey: status])
+    }
+    let generation = folderGeneration
+    openingToday = true
+    let task = Task {
+      defer {
+        todayTask = nil
+        openingToday = false
+      }
+      if scanTask == nil { refresh() }
+      while let scanTask { await scanTask.value }
+      guard generation == folderGeneration else { throw CancellationError() }
+      let now = Date()
+      let day = CivilDate.local(now)
+      if let issue = scanIssues.first(where: { $0.blocksSelection(on: day) }) {
+        throw NSError(domain: "howm", code: 4, userInfo: [NSLocalizedDescriptionKey: issue.message])
+      }
+      let note: Note
+      if let path = Howm.latestPath(on: day, in: disk) {
+        guard let first = notes.first(where: { $0.path == path }) else {
+          throw CocoaError(.fileReadUnknown)
+        }
+        note = first
+      } else {
+        note = try create(title: "", body: "", now: now)
+      }
+      todayTarget = EditTarget(note: note, line: note.startLine)
+    }
+    todayTask = task
+    try await task.value
+  }
+
   nonisolated static func scan(_ root: URL, maximumKB: Int) -> ScanResult {
     var output = ScanResult()
+    func requestDownload(_ item: URL, path: String) {
+      let reason: String
+      do {
+        try FileManager.default.startDownloadingUbiquitousItem(at: item)
+        reason = "ダウンロード待ち"
+      } catch { reason = error.localizedDescription }
+      output.issues.append(ScanIssue(path: path, message: "\(path): \(reason)"))
+    }
     func walk(_ directory: URL) {
       do {
         let children = try FileManager.default.contentsOfDirectory(
           at: directory,
           includingPropertiesForKeys: [
-            .isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey,
+            .isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isHiddenKey, .fileSizeKey,
             .ubiquitousItemDownloadingStatusKey,
-          ], options: .skipsHiddenFiles)
+          ], options: [])
         for url in children {
-          if url.lastPathComponent == "node_modules" { continue }
+          let name = url.lastPathComponent
+          if name.hasPrefix(".") {
+            // Some iCloud providers enumerate a hidden .<filename>.icloud placeholder.
+            if name.lowercased().hasSuffix(".md.icloud") {
+              let logicalName = String(name.dropFirst().dropLast(".icloud".count))
+              let item = directory.appendingPathComponent(logicalName)
+              requestDownload(item, path: String(item.path.dropFirst(root.path.count + 1)))
+            }
+            continue
+          }
+          if name == "node_modules" { continue }
+          var filePath: String?
           do {
             let v = try url.resourceValues(forKeys: [
-              .isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey,
+              .isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isHiddenKey, .fileSizeKey,
               .ubiquitousItemDownloadingStatusKey,
             ])
-            if v.isSymbolicLink == true { continue }
+            if v.isHidden == true || v.isSymbolicLink == true { continue }
             if v.isDirectory == true {
               walk(url)
               continue
             }
-            guard v.isRegularFile == true, url.pathExtension.lowercased() == "md" else { continue }
+            guard url.pathExtension.lowercased() == "md" else { continue }
             let path = String(url.path.dropFirst(root.path.count + 1))
+            filePath = path
             if (v.fileSize ?? 0) > maximumKB * 1024 {
-              output.oversized += 1
+              output.issues.append(ScanIssue(path: path, message: "\(path): サイズ超過", oversized: true))
               continue
             }
             if let state = v.ubiquitousItemDownloadingStatus, state == .notDownloaded {
-              try FileManager.default.startDownloadingUbiquitousItem(at: url)
-              output.failures.append("\(path): ダウンロード待ち")
+              requestDownload(url, path: path)
               continue
             }
+            guard v.isRegularFile == true else { continue }
             var error: NSError?
             var result: Result<DiskDocument, Error>?
             NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) {
@@ -209,10 +270,10 @@ enum NoteLinkResolution {
             guard let result else { throw CocoaError(.fileReadUnknown) }
             output.files[path] = try result.get()
           } catch {
-            output.failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
+            output.issues.append(ScanIssue(path: filePath, message: "\(name): \(error.localizedDescription)"))
           }
         }
-      } catch { output.failures.append(error.localizedDescription) }
+      } catch { output.issues.append(ScanIssue(path: nil, message: error.localizedDescription)) }
     }
     walk(root)
     return output
@@ -294,9 +355,8 @@ enum NoteLinkResolution {
     rebuild()
     return saved
   }
-  func create(title: String, body: String) throws -> Note {
+  func create(title: String, body: String, now: Date = Date()) throws -> Note {
     guard let root else { throw CocoaError(.fileNoSuchFile) }
-    let now = Date()
     let name = try Howm.filename(pattern: filenamePattern, now: now)
     let content = Howm.template(template, title: title, body: body, now: now)
     let original = root.appendingPathComponent(name)
@@ -403,8 +463,19 @@ final class FolderPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
   }
 }
 
+struct ScanIssue: Sendable {
+  let path: String?
+  let message: String
+  var oversized = false
+
+  func blocksSelection(on day: CivilDate) -> Bool {
+    guard let path else { return true } // An unreadable directory may contain any date.
+    return Howm.filenameDate(path) == day
+  }
+}
+
 struct ScanResult: Sendable {
   var files: [String: DiskDocument] = [:]
-  var failures: [String] = []
-  var oversized = 0
+  var issues: [ScanIssue] = []
+  var oversized: Int { issues.filter(\.oversized).count }
 }

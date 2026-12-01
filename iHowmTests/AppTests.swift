@@ -81,6 +81,98 @@ import XCTest
     XCTAssertEqual(
       try String(contentsOf: folder.appendingPathComponent(a.path), encoding: .utf8), a.source)
   }
+  func testOpenTodayCreatesOnceAcrossConcurrentRequestsAndReopens() async throws {
+    let folder = try fixture()
+    defer {
+      try? FileManager.default.removeItem(at: folder)
+      UserDefaults.standard.removeObject(forKey: "folderBookmark")
+    }
+    let store = Store()
+    try store.select(folder)
+    async let first: Void = store.openToday()
+    async let second: Void = store.openToday()
+    _ = try await (first, second)
+    let note = try XCTUnwrap(store.todayTarget?.note)
+    XCTAssertEqual(Howm.filenameDate(note.path), .local())
+    try await store.openToday()
+    XCTAssertEqual(store.notes.count, 1)
+    XCTAssertEqual(store.todayTarget?.note.id, note.id)
+    XCTAssertEqual(try store.open(note).text, note.source)
+  }
+
+  func testOpenTodayWaitsForCloudPlaceholder() async throws {
+    let folder = try fixture()
+    defer {
+      try? FileManager.default.removeItem(at: folder)
+      UserDefaults.standard.removeObject(forKey: "folderBookmark")
+    }
+    let name = "\(CivilDate.local())-090000.md"
+    let placeholder = folder.appendingPathComponent(".\(name).icloud")
+    try Data().write(to: placeholder)
+    let store = Store()
+    try store.select(folder)
+    do {
+      try await store.openToday()
+      XCTFail("Created a note while its iCloud placeholder was present")
+    } catch {
+      XCTAssertTrue(error.localizedDescription.contains(name))
+    }
+    XCTAssertNil(store.todayTarget)
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [placeholder.lastPathComponent])
+    try FileManager.default.removeItem(at: placeholder)
+    try Data("# Downloaded".utf8).write(to: folder.appendingPathComponent(name))
+    try await store.openToday()
+    XCTAssertEqual(store.todayTarget?.note.title, "Downloaded")
+  }
+
+  func testInaccessibleFolderDoesNotCreateTodaysNote() async throws {
+    let folder = try fixture()
+    defer { UserDefaults.standard.removeObject(forKey: "folderBookmark") }
+    let store = Store()
+    try store.select(folder)
+    try await loaded(store)
+    try FileManager.default.removeItem(at: folder)
+    do {
+      try await store.openToday()
+      XCTFail("Created a note after the provider folder disappeared")
+    } catch {
+      XCTAssertNil(store.todayTarget)
+      XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+    }
+  }
+
+  func testIntentOpensTodaysNoteInAppStore() async throws {
+    let folder = try fixture()
+    defer {
+      try? FileManager.default.removeItem(at: folder)
+      UserDefaults.standard.removeObject(forKey: "folderBookmark")
+    }
+    let name = "\(CivilDate.local())-123456.md"
+    try Data("# Shortcut".utf8).write(to: folder.appendingPathComponent(name))
+    let store = Store.shared
+    try store.select(folder)
+    _ = try await OpenTodayNoteIntent().perform()
+    let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+    var editor: UIViewController?
+    for _ in 0..<100 {
+      editor = scene.windows.compactMap { $0.rootViewController?.presentedViewController }
+        .first { textView(in: $0.view)?.text == "# Shortcut" && !$0.isBeingPresented }
+      if editor != nil { break }
+      try await Task.sleep(for: .milliseconds(30))
+    }
+    let presented = try XCTUnwrap(editor)
+    defer { presented.dismiss(animated: false) }
+    _ = try await OpenTodayNoteIntent().perform()
+    for _ in 0..<100 {
+      if store.todayTarget == nil { break }
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNil(store.todayTarget)
+    XCTAssertNil(presented.presentedViewController)
+    XCTAssertNotNil(presented.presentingViewController)
+    XCTAssertEqual(store.notes.count, 1)
+  }
+
   func testTextViewKeepsCRLFAndUndo() throws {
     let initial = "前文\r\n# 😀 **A**  \r\n[2026-10-21]!7 task\r\n# B\r\n"
     var text = initial
