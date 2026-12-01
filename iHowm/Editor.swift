@@ -10,6 +10,15 @@ import UIKit
   weak var view: UITextView?
   func undo() { view?.undoManager?.undo() }
   func redo() { view?.undoManager?.redo() }
+  func selectionForEditing() -> NSRange? {
+    guard let view else { return nil }
+    if view.markedTextRange != nil {
+      view.unmarkText()
+      (view.delegate as? RawEditor.Coordinator)?.textViewDidChange(view)
+    }
+    guard view.markedTextRange == nil else { return nil }
+    return view.selectedRange
+  }
   @discardableResult func replace(_ range: NSRange, with value: String) -> Bool {
     guard let view, NSMaxRange(range) <= view.text.utf16.count,
       let start = view.position(from: view.beginningOfDocument, offset: range.location),
@@ -348,6 +357,23 @@ struct EditorView: View {
   @State private var dateInsertionRequest: DateInsertionRequest?
   @State private var dateInsertionToday = Date()
   var dirty: Bool { baseline.map { !Howm.literalEqual($0.text, text) } ?? false }
+  var dateInsertionButton: some View {
+    Button {
+      guard let insertionSelection = commands.selectionForEditing() else { return }
+      dateInsertionToday = Date()
+      dateInsertionRequest = DateInsertionRequest(selection: insertionSelection)
+      showingDateInsertion = true
+    } label: {
+      Image(systemName: "calendar")
+    }
+    .accessibilityLabel("日付を挿入")
+    .contextMenu {
+      Button("今日の日付を挿入", systemImage: "calendar") {
+        guard let insertionSelection = commands.selectionForEditing() else { return }
+        insertDate(.local(), at: insertionSelection)
+      }
+    }
+  }
   var body: some View {
     NavigationStack {
       Group {
@@ -378,22 +404,8 @@ struct EditorView: View {
           Button("閉じる") { if dirty { closing = true } else { dismiss() } }
         }
         ToolbarItem(placement: .primaryAction) { Button("保存") { save() }.disabled(!dirty) }
-        ToolbarItem(placement: .bottomBar) {
-          Button {
-            dateInsertionToday = Date()
-            dateInsertionRequest = DateInsertionRequest(
-              selection: commands.view?.selectedRange ?? selection)
-            showingDateInsertion = true
-          } label: {
-            Image(systemName: "calendar")
-          }
-          .accessibilityLabel("日付を挿入")
-          .contextMenu {
-            Button("今日の日付を挿入", systemImage: "calendar") {
-              insertDate(.local(), at: commands.view?.selectedRange ?? selection)
-            }
-          }
-        }
+        ToolbarItem(placement: .bottomBar) { dateInsertionButton }
+        ToolbarItem(placement: .keyboard) { dateInsertionButton }
         ToolbarItem(placement: .bottomBar) {
           Menu {
             Toggle("Markdownハイライト", isOn: $syntaxHighlighting)

@@ -229,6 +229,7 @@ import XCTest
     host.view.layoutIfNeeded()
     try await Task.sleep(for: .milliseconds(40))
 
+    XCTAssertEqual(commands.selectionForEditing(), originalSelection)
     XCTAssertTrue(commands.replace(originalSelection, with: "[2026-12-02]"))
     XCTAssertEqual(text, "日本語😀 [2026-12-02] end")
     XCTAssertEqual(selection, NSRange(location: originalSelection.location + 12, length: 0))
@@ -264,6 +265,7 @@ import XCTest
       _ = commands.replace(request.selection, with: "[\(date)]")
     }
     XCTAssertEqual(text, "😀末尾")
+    XCTAssertEqual(commands.selectionForEditing(), selection)
     XCTAssertTrue(commands.replace(selection, with: "[2026-12-02]"))
     XCTAssertEqual(text, "😀末尾[2026-12-02]")
   }
