@@ -67,6 +67,54 @@ final class CoreTests: XCTestCase {
     XCTAssertNotNil(CivilDate("0000-02-29"))
     XCTAssertEqual(CivilDate("2026-03-01")!.dayNumber - CivilDate("2026-02-28")!.dayNumber, 1)
   }
+  func testSimpleDateInputFormatsAndBoundaries() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+    let today = try XCTUnwrap(
+      calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 12)))
+    let cases = [
+      "": "2026-12-31", "0": "2026-12-31", "TODAY": "2026-12-31",
+      "tomorrow": "2027-01-01", "+7": "2027-01-07", "15": "2027-01-15",
+      "12/25": "2027-12-25", "12-25": "2027-12-25", "2027/1/15": "2027-01-15",
+      "2025-1-2": "2025-01-02", "thu": "2026-12-31", "MON": "2027-01-04",
+    ]
+    for (input, expected) in cases {
+      XCTAssertEqual(
+        Howm.dateInput(input, today: today, calendar: calendar)?.description, expected, input)
+    }
+
+    let april = try XCTUnwrap(
+      calendar.date(from: DateComponents(year: 2026, month: 4, day: 30, hour: 12)))
+    XCTAssertEqual(Howm.dateInput("31", today: april, calendar: calendar)?.description, "2026-05-31")
+    let afterLeapDay = try XCTUnwrap(
+      calendar.date(from: DateComponents(year: 2025, month: 3, day: 1, hour: 12)))
+    XCTAssertEqual(
+      Howm.dateInput("2/29", today: afterLeapDay, calendar: calendar)?.description,
+      "2028-02-29")
+  }
+
+  func testSimpleDateInputRejectsInvalidValues() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+    let today = try XCTUnwrap(
+      calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 12)))
+    for input in ["-1", "+x", "32", "13/1", "4/31", "2026/2/29", "monday", "1/2/3/4"] {
+      XCTAssertNil(Howm.dateInput(input, today: today, calendar: calendar), input)
+    }
+  }
+
+  func testDateInputAddsCalendarDaysAcrossDaylightSavingTime() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+    for (components, input, expected) in [
+      (DateComponents(year: 2026, month: 3, day: 7, hour: 23), "+2", "2026-03-09"),
+      (DateComponents(year: 2026, month: 10, day: 31, hour: 23), "+2", "2026-11-02"),
+    ] {
+      let today = try XCTUnwrap(calendar.date(from: components))
+      XCTAssertEqual(
+        Howm.dateInput(input, today: today, calendar: calendar)?.description, expected)
+    }
+  }
   func testTitleAndNoHeading() {
     XCTAssertEqual(
       parse("# title ###\n#\n#title\n## sub").map(\.title), ["title", "2026-10-14-090000.md"])

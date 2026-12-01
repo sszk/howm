@@ -1,22 +1,54 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
-    "今日のメモを開く" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Today's Note"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日のメモを開く"
-          }
-        }
-      }
-    }
+    "1週間後" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "In One Week" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "1週間後" } }
+    } },
+    "キャンセル" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "キャンセル" } }
+    } },
+    "今日" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Today" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "今日" } }
+    } },
+    "今日の日付を挿入" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Insert Today's Date" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "今日の日付を挿入" } }
+    } },
+    "今日のメモを開く" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Today's Note" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "今日のメモを開く" } }
+    } },
+    "挿入" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Insert" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "挿入" } }
+    } },
+    "挿入される文字列" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Text to Insert" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "挿入される文字列" } }
+    } },
+    "日付" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Date" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "日付" } }
+    } },
+    "日付を挿入" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Insert Date" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "日付を挿入" } }
+    } },
+    "明日" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Tomorrow" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "明日" } }
+    } },
+    "有効な日付を入力してください。" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a valid date." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "有効な日付を入力してください。" } }
+    } },
+    "簡易日付入力" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Quick Date Input" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "簡易日付入力" } }
+    } }
   },
   "version" : "1.0"
 }

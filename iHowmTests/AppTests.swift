@@ -210,6 +210,63 @@ import XCTest
     XCTAssertEqual(Array(text.utf16), Array(initial.utf16))
     window.isHidden = true
   }
+
+  func testDateInsertionReplacesUTF16SelectionAndSupportsUndoRedo() async throws {
+    var text = "日本語😀 selected end"
+    var selection = (text as NSString).range(of: "selected")
+    let original = text
+    let originalSelection = selection
+    let commands = EditorCommands()
+    let editor = RawEditor(
+      text: Binding(get: { text }, set: { text = $0 }),
+      selection: Binding(get: { selection }, set: { selection = $0 }),
+      initialSelection: selection, commands: commands)
+    let host = UIHostingController(rootView: editor)
+    let window = try makeWindow()
+    window.rootViewController = host
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+    host.view.layoutIfNeeded()
+    try await Task.sleep(for: .milliseconds(40))
+
+    XCTAssertTrue(commands.replace(originalSelection, with: "[2026-12-02]"))
+    XCTAssertEqual(text, "日本語😀 [2026-12-02] end")
+    XCTAssertEqual(selection, NSRange(location: originalSelection.location + 12, length: 0))
+    XCTAssertTrue(commands.view?.isFirstResponder == true)
+    commands.undo()
+    try await Task.sleep(for: .milliseconds(20))
+    XCTAssertEqual(text, original)
+    commands.redo()
+    try await Task.sleep(for: .milliseconds(20))
+    XCTAssertEqual(text, "日本語😀 [2026-12-02] end")
+  }
+
+  func testDateInsertionAtCursorAndCancelLeavesTextUnchanged() async throws {
+    var text = "😀末尾"
+    var selection = NSRange(location: text.utf16.count, length: 0)
+    let commands = EditorCommands()
+    let editor = RawEditor(
+      text: Binding(get: { text }, set: { text = $0 }),
+      selection: Binding(get: { selection }, set: { selection = $0 }),
+      initialSelection: selection, commands: commands)
+    let host = UIHostingController(rootView: editor)
+    let window = try makeWindow()
+    window.rootViewController = host
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+    host.view.layoutIfNeeded()
+    try await Task.sleep(for: .milliseconds(40))
+
+    var request = DateInsertionRequest(selection: selection)
+    request.choose(CivilDate("2026-12-02")!)
+    request.cancel()
+    if let date = request.date {
+      _ = commands.replace(request.selection, with: "[\(date)]")
+    }
+    XCTAssertEqual(text, "😀末尾")
+    XCTAssertTrue(commands.replace(selection, with: "[2026-12-02]"))
+    XCTAssertEqual(text, "😀末尾[2026-12-02]")
+  }
 }
 
 extension AppTests {

@@ -10,6 +10,20 @@ import UIKit
   weak var view: UITextView?
   func undo() { view?.undoManager?.undo() }
   func redo() { view?.undoManager?.redo() }
+  @discardableResult func replace(_ range: NSRange, with value: String) -> Bool {
+    guard let view, NSMaxRange(range) <= view.text.utf16.count,
+      let start = view.position(from: view.beginningOfDocument, offset: range.location),
+      let end = view.position(from: start, offset: range.length),
+      let textRange = view.textRange(from: start, to: end)
+    else { return false }
+    view.undoManager?.beginUndoGrouping()
+    view.replace(textRange, withText: value)
+    view.undoManager?.endUndoGrouping()
+    view.selectedRange = NSRange(location: range.location + value.utf16.count, length: 0)
+    (view.delegate as? RawEditor.Coordinator)?.textViewDidChange(view)
+    view.becomeFirstResponder()
+    return true
+  }
   func reveal(_ range: NSRange) {
     guard let view, NSMaxRange(range) <= view.text.utf16.count else { return }
     view.resignFirstResponder()
@@ -71,6 +85,99 @@ final class LinkTapGestureRecognizer: UITapGestureRecognizer {
 struct TextReplacement {
   let range: NSRange
   let value: String
+}
+
+struct DateInsertionRequest {
+  let selection: NSRange
+  var date: CivilDate?
+
+  mutating func choose(_ date: CivilDate) { self.date = date }
+  mutating func cancel() { date = nil }
+}
+
+struct DateInsertionSheet: View {
+  let today: Date
+  let insert: (CivilDate) -> Void
+  let cancel: () -> Void
+  @State private var selectedDate: Date
+  @State private var input: String
+  @State private var inputError = false
+
+  init(today: Date, insert: @escaping (CivilDate) -> Void, cancel: @escaping () -> Void) {
+    self.today = today
+    self.insert = insert
+    self.cancel = cancel
+    let date = CivilDate.local(today)
+    _selectedDate = State(initialValue: date.date() ?? today)
+    _input = State(initialValue: date.description)
+  }
+
+  private var parsedDate: CivilDate? { Howm.dateInput(input, today: today) }
+  private var preview: String { parsedDate.map { "[\($0)]" } ?? "—" }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        DatePicker("日付", selection: $selectedDate, displayedComponents: .date)
+          .datePickerStyle(.graphical)
+          .environment(\.calendar, CivilDate.localCalendar)
+          .environment(\.timeZone, .autoupdatingCurrent)
+          .onChange(of: selectedDate) { _, value in
+            let day = CivilDate.local(value)
+            if input != day.description { input = day.description }
+            inputError = false
+          }
+        Section {
+          HStack {
+            quickButton("今日", days: 0)
+            Spacer()
+            quickButton("明日", days: 1)
+            Spacer()
+            quickButton("1週間後", days: 7)
+          }
+        }
+        Section("簡易日付入力") {
+          TextField("today、tomorrow、+N、12/25、mon", text: $input)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .onChange(of: input) { _, value in
+              guard let day = Howm.dateInput(value, today: today), let date = day.date() else {
+                inputError = true
+                return
+              }
+              inputError = false
+              if CivilDate.local(selectedDate) != day { selectedDate = date }
+            }
+          if inputError {
+            Text("有効な日付を入力してください。").foregroundStyle(.red)
+          }
+        }
+        Section("挿入される文字列") {
+          Text(preview).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+        }
+      }
+      .navigationTitle("日付を挿入")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("キャンセル", action: cancel) }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("挿入") { if let parsedDate { insert(parsedDate) } }.disabled(parsedDate == nil)
+        }
+      }
+    }
+  }
+
+  private func quickButton(_ title: LocalizedStringKey, days: Int) -> some View {
+    Button(title) {
+      let calendar = CivilDate.localCalendar
+      let start = calendar.startOfDay(for: today)
+      guard let date = calendar.date(byAdding: .day, value: days, to: start) else { return }
+      selectedDate = date
+      input = CivilDate.local(date).description
+      inputError = false
+    }
+    .buttonStyle(.bordered)
+  }
 }
 
 struct RawEditor: UIViewRepresentable {
@@ -237,6 +344,9 @@ struct EditorView: View {
   @State private var pickedNote: Note?
   @State private var displayedTitle: String?
   @State private var linkResults: [Note] = []
+  @State private var showingDateInsertion = false
+  @State private var dateInsertionRequest: DateInsertionRequest?
+  @State private var dateInsertionToday = Date()
   var dirty: Bool { baseline.map { !Howm.literalEqual($0.text, text) } ?? false }
   var body: some View {
     NavigationStack {
@@ -269,6 +379,22 @@ struct EditorView: View {
         }
         ToolbarItem(placement: .primaryAction) { Button("保存") { save() }.disabled(!dirty) }
         ToolbarItem(placement: .bottomBar) {
+          Button {
+            dateInsertionToday = Date()
+            dateInsertionRequest = DateInsertionRequest(
+              selection: commands.view?.selectedRange ?? selection)
+            showingDateInsertion = true
+          } label: {
+            Image(systemName: "calendar")
+          }
+          .accessibilityLabel("日付を挿入")
+          .contextMenu {
+            Button("今日の日付を挿入", systemImage: "calendar") {
+              insertDate(.local(), at: commands.view?.selectedRange ?? selection)
+            }
+          }
+        }
+        ToolbarItem(placement: .bottomBar) {
           Menu {
             Toggle("Markdownハイライト", isOn: $syntaxHighlighting)
             Button("取り消す") { commands.undo() }
@@ -279,7 +405,6 @@ struct EditorView: View {
               dateSnapshot = text
               changingDate = true
             }
-            Button("今日の日付を挿入") { replaceSelection("[\(CivilDate.local())]") }
             Button("キーワードを挿入") { keywordPicker = true }
             Button("リンクを開く") { follow() }
             Button("関連メモ") { related() }
@@ -359,6 +484,18 @@ struct EditorView: View {
           }.navigationTitle("最新版（読み取り専用）").toolbar { Button("閉じる") { showLatest = false } }
         }
       }
+      .sheet(isPresented: $showingDateInsertion, onDismiss: finishDateInsertion) {
+        DateInsertionSheet(
+          today: dateInsertionToday,
+          insert: {
+            dateInsertionRequest?.choose($0)
+            showingDateInsertion = false
+          },
+          cancel: {
+            dateInsertionRequest?.cancel()
+            showingDateInsertion = false
+          })
+      }
       .sheet(isPresented: $keywordPicker) {
         NavigationStack {
           List(Array(Set(store.notes.flatMap(\.keywords))).sorted(), id: \.self) { word in
@@ -416,6 +553,20 @@ struct EditorView: View {
     let ns = text as NSString
     guard NSMaxRange(selection) <= ns.length else { return }
     text = ns.replacingCharacters(in: selection, with: value)
+  }
+  func insertDate(_ date: CivilDate, at range: NSRange) {
+    guard commands.replace(range, with: "[\(date)]") else { return }
+    selection = commands.view?.selectedRange
+      ?? NSRange(location: range.location + date.description.utf16.count + 2, length: 0)
+  }
+  func finishDateInsertion() {
+    if let request = dateInsertionRequest, let date = request.date {
+      dateInsertionRequest = nil
+      insertDate(date, at: request.selection)
+    } else {
+      dateInsertionRequest = nil
+      commands.view?.becomeFirstResponder()
+    }
   }
   func current() -> (Note, Int)? {
     let line = (text as NSString).substring(to: min(selection.location, text.utf16.count)).utf16

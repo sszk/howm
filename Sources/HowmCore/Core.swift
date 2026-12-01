@@ -32,8 +32,17 @@ public struct CivilDate: Hashable, Comparable, Sendable, CustomStringConvertible
   }
   public static func < (lhs: Self, rhs: Self) -> Bool { lhs.dayNumber < rhs.dayNumber }
   public static func local(_ date: Date = Date()) -> Self {
-    let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+    let c = localCalendar.dateComponents([.year, .month, .day], from: date)
     return Self(String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!))!
+  }
+  public static var localCalendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .autoupdatingCurrent
+    return calendar
+  }
+
+  public func date(in calendar: Calendar = localCalendar) -> Date? {
+    calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
   }
 }
 
@@ -96,6 +105,80 @@ public struct LineHit: Identifiable {
 }
 
 public enum Howm {
+  public static func dateInput(
+    _ input: String, today: Date = Date(), calendar suppliedCalendar: Calendar = CivilDate.localCalendar
+  ) -> CivilDate? {
+    var calendar = suppliedCalendar
+    calendar.locale = Locale(identifier: "en_US_POSIX")
+    let value = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    let start = calendar.startOfDay(for: today)
+
+    func civil(_ date: Date) -> CivilDate {
+      let components = calendar.dateComponents([.year, .month, .day], from: date)
+      return CivilDate(
+        String(format: "%04d-%02d-%02d", components.year!, components.month!, components.day!))!
+    }
+    func addDays(_ count: Int) -> CivilDate? {
+      calendar.date(byAdding: .day, value: count, to: start).map(civil)
+    }
+    func validDate(year: Int, month: Int, day: Int) -> Date? {
+      guard (1...9999).contains(year), (1...12).contains(month), (1...31).contains(day),
+        let result = calendar.date(
+          from: DateComponents(year: year, month: month, day: day, hour: 12))
+      else { return nil }
+      let components = calendar.dateComponents([.year, .month, .day], from: result)
+      return components.year == year && components.month == month && components.day == day
+        ? result : nil
+    }
+
+    if value.isEmpty || value == "0" || value == "today" { return civil(start) }
+    if value == "tomorrow" { return addDays(1) }
+    if value.range(of: #"^\+[0-9]+$"#, options: .regularExpression) != nil,
+      let count = Int(value.dropFirst())
+    {
+      return addDays(count)
+    }
+    let weekdayNames = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+    if let index = weekdayNames.firstIndex(of: value) {
+      let current = calendar.component(.weekday, from: start) - 1
+      return addDays((index - current + 7) % 7)
+    }
+
+    let normalized = value.replacingOccurrences(of: "/", with: "-")
+    let parts = normalized.split(separator: "-", omittingEmptySubsequences: false)
+    if parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]),
+      let day = Int(parts[2]), let date = validDate(year: year, month: month, day: day)
+    {
+      return civil(date)
+    }
+    let current = calendar.dateComponents([.year, .month], from: start)
+    if parts.count == 2, let month = Int(parts[0]), let day = Int(parts[1]),
+      (1...12).contains(month), (1...31).contains(day)
+    {
+      for year in current.year!...9999 {
+        if let date = validDate(year: year, month: month, day: day), date >= start {
+          return civil(date)
+        }
+      }
+      return nil
+    }
+    if parts.count == 1, let day = Int(parts[0]), (1...31).contains(day) {
+      var cursor = calendar.date(
+        from: DateComponents(year: current.year, month: current.month, day: 1, hour: 12))!
+      while calendar.component(.year, from: cursor) <= 9999 {
+        let components = calendar.dateComponents([.year, .month], from: cursor)
+        if let date = validDate(year: components.year!, month: components.month!, day: day),
+          date >= start
+        {
+          return civil(date)
+        }
+        guard let next = calendar.date(byAdding: .month, value: 1, to: cursor) else { break }
+        cursor = next
+      }
+    }
+    return nil
+  }
+
   static func matches(_ pattern: String, _ text: String, options: NSRegularExpression.Options = [])
     -> [NSTextCheckingResult]
   {
