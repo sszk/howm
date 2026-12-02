@@ -1,0 +1,8 @@
+src/**
+test/**
+scripts/**
+tsconfig.json
+**/*.map
+.gitignore
+.vscode/**
+AGENTS.md
