@@ -1,0 +1,5 @@
+/node_modules/
+/build/
+/plugin.js
+/src/pkjs/index.js
+/.lock-waf*

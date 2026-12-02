@@ -1,0 +1,47 @@
+{
+  "name": "pebble-howm-viewer",
+  "version": "0.1.6",
+  "author": "Pebble Howm Viewer contributors",
+  "private": true,
+  "keywords": ["pebble-app"],
+  "scripts": {
+    "bundle": "node tools/bundle.mjs",
+    "build": "npm run bundle && pebble build",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "markdown-it": "14.3.3"
+  },
+  "pebble": {
+    "displayName": "Pebble Howm Viewer",
+    "uuid": "ea7456a1-9950-4e81-9a25-0c80505644b3",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": ["basalt", "emery", "flint", "gabbro"],
+    "watchapp": { "watchface": false },
+    "capabilities": ["configurable"],
+    "messageKeys": ["Request", "Page", "Block", "Refresh", "Packet", "Count", "Total", "Payload", "Status", "Stamp", "Hello", "Reset", "TextSize", "StartupPage"],
+    "resources": { "media": [] },
+    "configPage": "config.html",
+    "usesPermissions": [
+      { "name": "ReadFiles", "reason": "Read Howm notes in the folder you choose.", "required": false }
+    ],
+    "plugin": {
+      "script": "plugin.js",
+      "description": "Read-only Howm viewer. No note data is exposed as plugin sources.",
+      "actions": [
+        {
+          "name": "refresh_howm",
+          "description": "Refresh the private Howm Viewer cache.",
+          "parameters": {
+            "type": "object",
+            "properties": { "ticket": { "type": "string" }, "refresh": { "type": "boolean" } },
+            "required": ["ticket", "refresh"],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  }
+}

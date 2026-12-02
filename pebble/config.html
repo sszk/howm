@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pebble Howm Viewer</title>
+<style>
+  :root { color-scheme: light dark; font: 17px system-ui, sans-serif; }
+  body { max-width: 32rem; margin: 0 auto; padding: 1.25rem; }
+  h1 { font-size: 1.25rem; }
+  button { font: inherit; padding: .65rem; display: block; margin: .75rem 0; }
+  select { font: inherit; padding: .45rem; }
+  section { margin-top: 1.5rem; }
+</style>
+<h1 id="title">Howm folder</h1>
+<p id="status" role="status"></p>
+<button id="pick" disabled>Choose folder</button>
+<button id="clear" disabled>Revoke access</button>
+<section>
+  <label id="size-label" for="text-size">Watch text size</label>
+  <select id="text-size" disabled>
+    <option value="0">Standard</option>
+    <option value="1" selected>Large</option>
+    <option value="2">Extra large</option>
+  </select>
+  <p id="size-status" role="status"></p>
+</section>
+<section>
+  <label id="startup-label" for="startup-page">Show on launch</label>
+  <select id="startup-page" disabled>
+    <option value="0">Memo</option>
+    <option value="1">Todo</option>
+    <option value="2">Schedule</option>
+  </select>
+  <p id="startup-status" role="status"></p>
+</section>
+<script>
+  const ja = /^ja\b/i.test(navigator.language);
+  document.documentElement.lang = ja ? 'ja' : 'en';
+  const title = document.getElementById('title');
+  const pick = document.getElementById('pick');
+  const clear = document.getElementById('clear');
+  const status = document.getElementById('status');
+  const textSize = document.getElementById('text-size');
+  const sizeStatus = document.getElementById('size-status');
+  const tr = (en, jp) => ja ? jp : en;
+  title.textContent = tr('Howm folder', 'Howm フォルダー');
+  pick.textContent = tr('Choose folder', 'フォルダーを選択');
+  clear.textContent = tr('Revoke access', 'アクセス権を解除');
+  document.getElementById('size-label').textContent = tr('Watch text size', 'ウォッチの文字サイズ');
+  if (ja) ['標準', '大', '特大'].forEach((label, index) => {
+    textSize.options[index].textContent = label;
+  });
+  let savedSize = '1';
+  async function loadTextSize() {
+    try {
+      const reply = await Pebble.sendMessage('plugin', {type: 'getTextSize'});
+      if (![0, 1, 2].includes(reply.size)) throw new Error('Invalid text size');
+      textSize.value = savedSize = String(reply.size);
+      textSize.disabled = false;
+    } catch (_) {
+      sizeStatus.textContent = tr('Could not load text size.', '文字サイズを読み込めませんでした。');
+    }
+  }
+  textSize.onchange = async () => {
+    textSize.disabled = true;
+    try {
+      const reply = await Pebble.sendMessage('plugin', {type: 'setTextSize', size: Number(textSize.value)});
+      if (!reply.ok) throw new Error('Text size was not saved');
+      savedSize = textSize.value;
+      let applied = false;
+      if (Pebble.readyTargets().includes('pkjs')) {
+        try {
+          const update = await Pebble.sendMessage('pkjs', {type: 'textSizeChanged'});
+          applied = Boolean(update?.ok);
+        } catch (_) {}
+      }
+      sizeStatus.textContent = applied ? tr('Applied to watch.', 'ウォッチに反映しました。') :
+        tr('Saved. Applies when the watch app next connects.', '保存しました。次回ウォッチアプリとの接続時に反映します。');
+    } catch (_) {
+      textSize.value = savedSize;
+      sizeStatus.textContent = tr('Could not save text size.', '文字サイズを保存できませんでした。');
+    } finally {
+      textSize.disabled = false;
+    }
+  };
+  const startupPage = document.getElementById('startup-page');
+  const startupStatus = document.getElementById('startup-status');
+  document.getElementById('startup-label').textContent = tr('Show on launch', '起動時に表示する画面');
+  if (ja) ['メモ', 'Todo', 'スケジュール'].forEach((label, index) => {
+    startupPage.options[index].textContent = label;
+  });
+  let savedPage = '0';
+  async function loadStartupPage() {
+    try {
+      const reply = await Pebble.sendMessage('plugin', {type: 'getStartupPage'});
+      if (![0, 1, 2].includes(reply.page)) throw new Error('Invalid startup page');
+      startupPage.value = savedPage = String(reply.page);
+      startupPage.disabled = false;
+    } catch (_) {
+      startupStatus.textContent = tr('Could not load startup page.', '起動画面を読み込めませんでした。');
+    }
+  }
+  startupPage.onchange = async () => {
+    startupPage.disabled = true;
+    try {
+      const reply = await Pebble.sendMessage('plugin', {type: 'setStartupPage', page: Number(startupPage.value)});
+      if (!reply.ok) throw new Error('Startup page was not saved');
+      savedPage = startupPage.value;
+      try {
+        if (Pebble.readyTargets().includes('pkjs')) await Pebble.sendMessage('pkjs', {type: 'startupPageChanged'});
+      } catch (_) {}
+      startupStatus.textContent = tr('Saved for the next launch.', '保存しました。次回の起動時に反映します。');
+    } catch (_) {
+      startupPage.value = savedPage;
+      startupStatus.textContent = tr('Could not save startup page.', '起動画面を保存できませんでした。');
+    } finally {
+      startupPage.disabled = false;
+    }
+  };
+  let configured = false;
+  async function run(operation) {
+    pick.disabled = clear.disabled = true;
+    try {
+      if (operation) await operation();
+      const reply = await Pebble.sendMessage('plugin', {type: 'status'});
+      configured = reply.configured || (await Pebble.fileSystem.grants()).length > 0;
+      status.textContent = reply.configured ? reply.name || tr('Access unavailable. Choose again.', 'アクセスできません。再選択してください。') :
+        tr('Choose the Howm folder in iCloud Drive.', 'iCloud Drive の Howm フォルダーを選んでください。');
+    } catch (error) {
+      if (error.name !== 'AbortError') status.textContent =
+        tr('Could not update folder access.', 'フォルダーのアクセス権を更新できませんでした。');
+    } finally {
+      pick.disabled = false;
+      clear.disabled = !configured;
+    }
+  }
+  async function configure(message) {
+    const reply = await Pebble.sendMessage('plugin', message);
+    if (!reply.ok) throw new Error('Folder update failed');
+    try { await Pebble.sendMessage('pkjs', {type: 'reset'}); } catch (_) {}
+    for (const grant of await Pebble.fileSystem.grants()) {
+      if (grant.id !== message.id) await Pebble.fileSystem.revoke(grant.id);
+    }
+  }
+  pick.onclick = () => run(async () => {
+    const folder = await Pebble.showDirectoryPicker({mode: 'read'});
+    await configure({type: 'set', id: folder.id});
+  });
+  clear.onclick = () => run(() => configure({type: 'clear'}));
+  Pebble.addEventListener('ready', event => {
+    if (event.target === 'plugin') {
+      run();
+      loadTextSize();
+      loadStartupPage();
+    }
+  });
+</script>
+</html>
