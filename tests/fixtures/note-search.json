@@ -1,0 +1,15 @@
+{
+  "source": "ios/Tests/HowmCoreTests/CoreTests.swift#testSpecificationExample",
+  "path": "2026/10/2026-10-14-090000.md",
+  "modified": "2026-10-14T09:00:00+09:00",
+  "text": "共有ファイルの説明（索引対象外）\n# 買い物\n[2026-10-14 09:00]\n<<< 牛乳\n[2026-10-14]+7 牛乳を買う\n\n# 読書\n[2026-10-13]\n>>> 牛乳\n[2026-10-21]!7 本のメモをまとめる\n## 候補\n読書と牛乳について。\n",
+  "expectedNotes": [
+    {"startLine": 1, "title": "買い物", "displayDate": "2026-10-14", "keywords": ["牛乳"]},
+    {"startLine": 6, "title": "読書", "displayDate": "2026-10-13", "keywords": []}
+  ],
+  "expectedReminders": [
+    {"line": 4, "date": "2026-10-14", "kind": "+", "days": 7, "body": "牛乳を買う"},
+    {"line": 9, "date": "2026-10-21", "kind": "!", "days": 7, "body": "本のメモをまとめる"}
+  ],
+  "literalSearch": {"query": "牛乳", "titles": ["買い物", "読書"], "lines": [3, 4, 8, 11]}
+}

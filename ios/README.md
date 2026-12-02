@@ -1,6 +1,8 @@
 # iHowm
 
-`spec.md`に基づく、共有Markdownフォルダを直接編集するiPhone/iPadアプリ。iOS 27以上。
+共有Markdownフォルダを直接編集するiPhone/iPadアプリ。iOS 27以上。
+
+メモの形式・検索・日付は[共通仕様](../spec/README.md)、実装差は[差分表](../docs/spec-discrepancies.md)を参照する。以下のコマンドは `ios/` で実行する。
 
 ## 起動
 
@@ -9,6 +11,8 @@
 3. アプリの「保存先フォルダを選択」から、端末内またはiCloud DriveのMarkdownフォルダを選ぶ。
 
 iCloud上の共有フォルダはVS Code側でも保存先に指定する。アプリ専用CloudKitへの取り込みは行わない。署名TeamやAppleアカウントはリポジトリに含めていない。
+
+「今日のメモ」はアプリとApp Intentから開ける。エディタのカレンダーでは日付の選択・簡易入力ができる。
 
 ## 実装内容
 
@@ -97,4 +101,4 @@ xcodebuild -project iHowm.xcodeproj -scheme iHowm \
   -derivedDataPath /tmp/ihowm-derived CODE_SIGNING_ALLOWED=NO test
 ```
 
-共有Markdownの重要な検証項目は、仕様第16節、複数メモ、コード、UTF-16/絵文字、CRLF/BOM、うるう年/年0000、完了履歴、検索のUnicode非正規化、正規表現の中断、外部変更/削除時の保存拒否、同名作成、未保存編集の再起動復元。
+共有Markdownの重要な検証項目は、[移植時の具体例](../tests/fixtures/note-search.json)、複数メモ、コード、UTF-16/絵文字、CRLF/BOM、うるう年/年0000、完了履歴、検索のUnicode非正規化、正規表現の中断、外部変更/削除時の保存拒否、同名作成、未保存編集の再起動復元。

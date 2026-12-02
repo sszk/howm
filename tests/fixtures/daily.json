@@ -1,0 +1,33 @@
+{
+  "source": "vscode/test/core.test.cjs",
+  "filenameCases": [
+    {"path": "2026-11-21-123456.md", "date": "2026-11-21", "time": "12:34:56"},
+    {"path": "2026-02-29.md", "date": null},
+    {"path": "plain.md", "date": null}
+  ],
+  "selectionCases": [
+    {
+      "today": "2026-11-21",
+      "files": [
+        {"path": "z/2026-11-20-235959.md", "mtimeMs": 999},
+        {"path": "z/2026-11-21-080000.md", "mtimeMs": 100},
+        {"path": "z/2026-11-21-090000.md", "mtimeMs": 200},
+        {"path": "a/2026-11-21-100000.md", "mtimeMs": 200}
+      ],
+      "expectedPath": "a/2026-11-21-100000.md"
+    },
+    {
+      "today": "2026-11-21",
+      "files": [
+        {"path": "b/2026-11-21-100000.md", "mtimeMs": 200},
+        {"path": "a/2026-11-21-100000.md", "mtimeMs": 200}
+      ],
+      "expectedPath": "a/2026-11-21-100000.md"
+    },
+    {
+      "today": "2026-11-22",
+      "files": [{"path": "a/2026-11-21-100000.md", "mtimeMs": 200}],
+      "expectedPath": null
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "prioritySource": "ios/Tests/HowmCoreTests/CoreTests.swift#testPriority",
+  "today": "2026-10-14",
+  "tolerance": 0.0001,
+  "scores": [
+    {"token": "[2026-10-07]+7", "expected": 100},
+    {"token": "[2026-10-06]-7", "expected": -14.285714285714286},
+    {"token": "[2026-10-09]~10", "expected": 0},
+    {"token": "[2026-10-12]!7", "expected": 1002},
+    {"token": "[2026-10-15]+", "expected": null}
+  ],
+  "completion": {
+    "source": "ios/Tests/HowmCoreTests/CoreTests.swift#testSpecificationExample",
+    "token": "[2026-10-21]!7", "expectedScore": 100,
+    "replacement": "[2026-10-14]. [2026-10-21]:!7", "parsedKindsAfter": ["."]
+  },
+  "schedule": {
+    "source": "pebble/test/viewer.test.mjs",
+    "today": "2026-11-27",
+    "text": "[2026-11-26]! overdue\n[2026-11-26]+ ordinary\n[2026-11-29]+ not started\n[2026-11-24]. done\n[2026-11-26]@ past\n[2026-11-27 09:15]@ morning\n[2026-12-25]! deadline",
+    "todoLines": [0, 1], "scheduleLines": [5, 6]
+  }
+}

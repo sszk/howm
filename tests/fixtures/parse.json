@@ -1,0 +1,22 @@
+[
+  {
+    "source": "ios/Tests/HowmCoreTests/CoreTests.swift#testCodeExclusion",
+    "path": "example.md",
+    "text": "# A\n```md\n# B\n<<< hidden\n[2026-10-14]+ x\n```\n`<<< inline`\n    # C\n~~~\n# D",
+    "titles": ["A"], "keywords": [], "reminders": [],
+    "literalSearch": {"query": "hidden", "titles": ["A"]}
+  },
+  {
+    "source": "ios/Tests/HowmCoreTests/CoreTests.swift#testTitleAndNoHeading",
+    "path": "2026-10-14-090000.md",
+    "text": "# title ###\n#\n#title\n## sub",
+    "titles": ["title", "2026-10-14-090000.md"]
+  },
+  {
+    "source": "ios/Tests/HowmCoreTests/CoreTests.swift#testCRLFAndUTF16",
+    "path": "example.md",
+    "text": "前文\r\n# 😀\r\n😀 [2026-10-14]+0 x\r\n# 次\r\n",
+    "titles": ["😀", "次"],
+    "reminders": [{"line": 2, "startUTF16": 3, "kind": "+", "days": 7}]
+  }
+]

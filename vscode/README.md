@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md) | [Changelog](CHANGELOG.md)
 
-A VS Code extension for writing small Markdown notes and reading them together through search and links.
+A VS Code extension for writing small Markdown notes and reading them together through search and links. Run build and test commands from the monorepo’s `vscode/` directory.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Open a folder and run `howm: Create Note`. By default, notes are saved in its `h
 
 - `howm: Open Home`: Open the main menu.
 - `howm: Create Note`: Create a note with an editable title. The default is `メモ` (Japanese for “note”); change it with `howm.defaultTitle`. Selected text takes precedence as the suggested title. You can also leave the title empty.
-- `howm: Open Daily Memo`: Open today’s howm file with the newest saved modification time and place the cursor at the end of the file. Ties are resolved by the timestamp in the filename, then by path. If no file dated today exists, create one using the normal filename, folder, and template settings, with the cursor at the end. The calendar button beside Create Note runs the same command.
+- `howm: Open Daily Memo` places the cursor at the end of the daily file. The calendar button beside Create Note runs the same command. [Daily memo selection and creation](https://github.com/sszk/howm/blob/main/spec/dates.md)
 - `howm: Capture Note`: Save a short piece of text immediately. Edit longer content in the editor afterward.
 - `howm: Search All Text`: Search the full text of notes using a case-insensitive literal query. Select a result to preview it and press Enter to open it.
 - `howm: Search with Regular Expression`: Search with JavaScript regular expressions using the `iu` flags for case-insensitive Unicode matching. Expressions are limited to 256 characters. Searches run in a separate thread and stop after two seconds.
@@ -22,7 +22,7 @@ Open a folder and run `howm: Create Note`. By default, notes are saved in its `h
 - `howm: Show Related Notes`: Show other notes containing the current note’s declared keywords or link terms.
 - `howm: Show Search History`, `howm: Open Random Note`, and `howm: Show Recent Notes` are also available.
 
-Full-text and regular expression searches from the command palette are saved with their search mode in a history of up to 50 entries. Repeating the same query and mode moves it to the top instead of adding a duplicate. Empty queries are not saved. Selecting an entry repeats the search using its original mode.
+Select a history entry to repeat the search in its original mode. [Search and history](https://github.com/sszk/howm/blob/main/spec/discovery.md)
 
 Create a note with `Ctrl+Alt+N` on Windows/Linux or `Cmd+Alt+N` on macOS. Search with `Ctrl+Alt+H` or `Cmd+Alt+H`. You can change these shortcuts in VS Code’s keyboard shortcut settings.
 
@@ -36,50 +36,13 @@ Pin state is stored in the extension’s `globalState` and restored after a rest
 
 ## Markdown and links
 
-```markdown
-# Ideas for a search UI
-
-<<< Search UI
-
-Preview the text when selecting a result.
-
-> > > Keyboard navigation
-
-[2026-10-15]!7 Build a prototype
-```
-
-A file can contain multiple notes. Each `# Heading` starts a note that continues until the next top-level heading. Subheadings (`##` and below), headings in fenced code blocks, and indented code do not split notes. Only ATX level-one headings using `#` serve as boundaries.
-
-```markdown
-This preamble is not indexed.
-
-# Shopping
-
-[2026-10-10]
-
-[2026-10-10]+ Buy milk
-
-# Reading
-
-[2026-10-11]
-
-<<< Reading
-Organize the books I want to read.
-
-## Books of interest
-
-This subheading belongs to the Reading note.
-```
-
-This example contains two notes: Shopping and Reading. Text before the first top-level heading is excluded from searches, links, dates, and reminders. A file without a heading is treated as one note. An empty top-level heading (`#` or `# `) still starts a note, using the filename as its displayed title. Notes with identical titles remain separate.
-
-Notes, search results, and Calendar show each note separately and navigate to its heading when selected. Combined search results include only the matching notes’ text. Each note’s date comes from its own timestamp line, then the filename, then the modification date. Related notes can include other notes in the same file.
+[Note format and titles](https://github.com/sszk/howm/blob/main/spec/notes.md) · [Search and links](https://github.com/sszk/howm/blob/main/spec/discovery.md)
 
 To add a note to an existing file, add another `# Heading` in the editor. Additions and deletions appear in lists even before saving. `howm: Create Note` and `howm: Capture Note` continue to create new files.
 
-`>>> keyword` is a full-text search link. `<<< keyword` is a come-from declaration: occurrences of that term in other notes become search links, and the declaring notes rank higher in search results. Put each custom link or declaration on its own line. Follow a link with Ctrl/Cmd-click or `howm: Open Link at Cursor`. If a newly declared keyword does not appear as a link in another open note, reopen that tab.
+Follow a link with Ctrl/Cmd-click or `howm: Open Link at Cursor`. If a newly declared keyword does not appear as a link in another open note, reopen that tab.
 
-You can also follow paths to existing files, such as `>>> ./other.md`. Standard Markdown links work through VS Code’s built-in support. Custom links work in the editor and are not added to Markdown previews. Fenced and inline code are excluded from custom syntax processing, but full-text search still includes code.
+You can also follow paths to existing files, such as `>>> ./other.md`. Standard Markdown links work through VS Code’s built-in support. Custom links work in the editor and are not added to Markdown previews.
 
 In Markdown notes inside the notes folder, typing `>>> ` or `<<< ` offers completion for declared keywords. `howm: Insert Keyword` lets you choose a declared keyword and insert it at the editor selection.
 
@@ -118,18 +81,7 @@ The command does not check file existence or make network requests. Insertion an
 
 ## Reminders
 
-Write `[YYYY-MM-DD]symbolDays text` and run `howm: Open Todos Sidebar`.
-
-| Symbol | Meaning                                                                           |
-| ------ | --------------------------------------------------------------------------------- |
-| `@`    | Event. Appears among upcoming events in date order.                               |
-| `+`    | Todo. Priority increases from the specified date.                                 |
-| `!`    | Deadline. Priority rises during its lead time and stays high after it is overdue. |
-| `-`    | Note to revisit. Rises on the specified date, then gradually falls.               |
-| `~`    | Deferred item. Priority rises and falls periodically from the specified date.     |
-| `.`    | Completed item. Excluded from the list.                                           |
-
-The optional number sets the lead time or period in days. Defaults are one day for `-`, 30 days for `~`, and seven days for the other kinds. Priorities use an algorithm inspired by howm and do not exactly reproduce the Emacs version’s ordering. Dates are calculated as local calendar days.
+[Reminder syntax, scores and completion history](https://github.com/sszk/howm/blob/main/spec/reminders.md)
 
 ### Viewing and completing reminders in the sidebar
 
@@ -147,7 +99,7 @@ Results are displayed in batches of 200 lines; use **Show More** for the next ba
 
 **After updating from a version before 0.4.0, run `Developer: Reload Window`.** The Notes view changed format, and reloading enables its search field. `howm: Search All Text` and `howm: Search with Regular Expression` continue to open a picker.
 
-Notes shows a date in `YYYY-MM-DD` format to the right of each title. A standalone `[YYYY-MM-DD HH:mm]` or `[YYYY-MM-DD]` line in the note takes precedence, followed by a date at the start of the filename and then the modification date. Reminder dates and dates in code blocks are not used as the note date. Hover to see the date’s source.
+Hover over the date beside a note title to see its source. [Display dates](https://github.com/sszk/howm/blob/main/spec/dates.md)
 
 If clicking a note in a list, search, Calendar, or Todos does not open it on Windows, update to 0.4.1 or later. Earlier versions could treat the difference between a notes folder’s drive letter (`C:`) and a note URI’s drive letter (`c:`) as a location outside the notes folder and stop navigation. Version 0.4.1 compares both URIs in the same normalized form. Run `Developer: Reload Window` after updating.
 
@@ -186,67 +138,13 @@ If items are missing, check the view’s message and the notes folder. By defaul
 
 `howm: Show Todos and Schedule` opens a picker with a filter field and items below it. It uses the same groups as the sidebar without duplicating reminders. The title shows note and reminder counts. **Review Future Todos and Past Events** lets you access inactive and past items. The notes folder is rescanned whenever the picker opens, and **Rebuild Index and Refresh** lets you refresh it again.
 
-### Examples
-
-Write each reminder on its own line in the note body. Do not put spaces between the closing date bracket and the symbol, or between the symbol and its number.
-
-```text
-[2026-10-12]@ Weekly team meeting
-[2026-10-08]+ Tidy the room
-[2026-10-08]+14 Read the book I started
-[2026-10-15]!7 Submit the prototype
-[2026-10-08]-3 Revisit an interesting article
-[2026-10-08]~30 Consider buying a new keyboard
-[2026-10-08]. Updated the README
-```
-
-- `@`: Appears as an October 12 event in Upcoming Events and Deadlines.
-- `+`: Appears in Todos starting October 8 and gains priority over time. `+14` rises more slowly than the default seven-day `+`.
-- `!7`: Gains Todo priority from October 8, seven days before the October 15 deadline. Remains near the top after the deadline until completed.
-- `-3`: Rises on October 8 and loses priority over roughly three days. It is not automatically removed from the list.
-- `~30`: Priority oscillates with a 30-day period starting October 8. It does not automatically create new events.
-- `.`: Already complete, so it is excluded from Todos and Schedule.
-
-Put reminders in the note body. Reminders inside code blocks are not recognized.
-
-Run `howm: Complete Reminder on This Line` on the source line to mark it complete while retaining its original date and kind as history. `howm: Change Date on This Line` and `howm: Insert Today’s Date` are also available. These are ordinary editor changes: they support Undo and require normal saving. There are no OS or background notifications.
-
-For example, completing this deadline on October 14 preserves both the completion date and the original deadline.
-
-Before:
-
-```text
-[2026-10-15]!7 Submit the prototype
-```
-
-After:
-
-```text
-[2026-10-14]. [2026-10-15]:!7 Submit the prototype
-```
+Use `howm: Complete Reminder on This Line` to complete an item from its source line.
 
 ### Entering dates
 
 Run `howm: Enter Date` from the command palette to interpret an input and insert `[YYYY-MM-DD]` at the cursor. It replaces a selection and applies the same date to all cursors or selections. Press Enter on an empty field to use today, or Escape to cancel without changes.
 
-Examples when today is November 5, 2026:
-
-| Input                    | Inserted date                                  |
-| ------------------------ | ---------------------------------------------- |
-| Empty, `0`, `today`      | `[2026-11-05]`                                 |
-| `tomorrow`, `+1`         | `[2026-11-06]`                                 |
-| `+7`                     | `[2026-11-12]`                                 |
-| `15`                     | `[2026-11-15]`                                 |
-| `3`                      | `[2026-12-03]`                                 |
-| `31`                     | `[2026-12-31]`                                 |
-| `12/5`, `12-5`           | `[2026-12-05]`                                 |
-| `1/10`                   | `[2027-01-10]`                                 |
-| `2/29`                   | `[2028-02-29]`                                 |
-| `2027/2/20`, `2027-2-20` | `[2027-02-20]`                                 |
-| `2025/1/1`               | `[2025-01-01]`                                 |
-| `thu`, `fri`, `mon`      | `[2026-11-05]`, `[2026-11-06]`, `[2026-11-09]` |
-
-When the year or month is omitted, the nearest matching date on or after today is used, including today if it matches. A day missing from the current month is found in a later month; `2/29` selects the next valid leap day. `+N` means N days from today, while a number on its own specifies a day of the month. Use a full year/month/day for past dates. Weekdays `mon` through `sun` are supported. Inputs ignore letter case and surrounding whitespace. Invalid dates and unrecognized inputs show an error in the input field.
+[Accepted date inputs and examples](https://github.com/sszk/howm/blob/main/spec/dates.md)
 
 `howm: Change Date on This Line` accepts the same date inputs while preserving the reminder kind, lead time, text, and history. Both commands use local calendar days, support Undo, and do not save automatically. `howm: Insert Today’s Date` inserts today’s date directly without an input field.
 
@@ -266,7 +164,7 @@ The target changes when the cursor moves to another note. Edits are reflected af
 
 Shows notes written on the same local month and day in previous years, grouped by year from newest to oldest. The current year and future years are excluded. Year groups can be collapsed, and there is no result limit. Within a year, notes keep their regular note-list order.
 
-Dates follow the same rules as Notes and Calendar: a standalone timestamp line in the note, a date at the start of the filename, then the modification date. Reminder dates and dates in code are excluded. February 29 notes appear only on February 29. While visible, the view shares the Todo sidebar’s one-minute date check. Index updates, showing the view again, and manual refresh also update it.
+February 29 notes appear only on February 29. While visible, the view shares the Todo sidebar’s one-minute date check. Index updates, showing the view again, and manual refresh also update it.
 
 Both features share the existing note index without adding separate file scans or a persistent cache. Similarity features are held in memory and recalculated only for changed notes. Document frequency is tracked per note across its title and body; corpus changes update IDF and vector lengths. Rendering and similarity computation stop while hidden, and the index and cache are synchronized when shown again. Features for deleted or replaced notes are discarded during synchronization; disabling the feature or deactivating the extension also clears the search cache. Large computations periodically yield to event handling, and obsolete results are ignored. Initial computation time and memory use depend on note count and text volume.
 
@@ -314,7 +212,7 @@ The feature uses the existing note index and change monitoring instead of scanni
 | `howm.relatedPassages.minQueryLength` | `30` (minimum `1`). Minimum query length after removing formatting and whitespace.                                                              |
 | `howm.relatedPassages.autoRefresh`    | `true`. Automatically search after cursor movement, edits, or index updates.                                                                    |
 
-`howm.filenamePattern` supports `{YYYY}` (year), `{MM}` (month), `{DD}` (day), `{HH}` (hour), `{mm}` (minute), and `{ss}` (second). All fields except the year use two digits. Use a relative path inside the notes folder with a `.md` extension. Absolute paths, `.` or `..` segments, empty path segments, backslashes, colons, and control characters are not allowed. Existing filenames receive a sequence suffix.
+[Filename pattern and collision rules](https://github.com/sszk/howm/blob/main/spec/notes.md)
 
 The size limit applies per file regardless of how many notes it contains. Unsaved edits enter the index without the size check; reloading after a save applies the limit. Ordinary Markdown files remain the source of truth, and the index is regenerated in memory. External edits and unsaved editor changes are reflected. Hidden directories, `node_modules`, and symbolic links are excluded from the initial scan. The sidebar’s regular Notes list shows the most recent 200 notes, Show Recent Notes shows 50, and List Notes gives access to all notes. In a multi-root workspace, the first folder supplies the default notes location.
 

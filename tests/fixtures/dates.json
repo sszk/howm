@@ -1,0 +1,17 @@
+{
+  "source": "vscode/test/date-input.test.cjs",
+  "today": "2026-11-05",
+  "cases": [
+    {"input": "", "expected": "2026-11-05"},
+    {"input": "0", "expected": "2026-11-05"},
+    {"input": " TOMORROW ", "expected": "2026-11-06"},
+    {"input": "+7", "expected": "2026-11-12"},
+    {"input": "3", "expected": "2026-12-03"},
+    {"input": "31", "expected": "2026-12-31"},
+    {"input": "thu", "expected": "2026-11-05"},
+    {"input": "2/29", "expected": "2028-02-29"},
+    {"input": "2025/1/1", "expected": "2025-01-01"},
+    {"input": "2026/2/29", "expected": null},
+    {"input": "monday", "expected": null}
+  ]
+}
