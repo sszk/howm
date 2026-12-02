@@ -1,0 +1,478 @@
+{
+  "sourceLanguage" : "ja",
+  "strings" : {
+    "%@ · %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %lldメモ" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lldメモ"
+          }
+        }
+      }
+    },
+    "%@、%lldメモ" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@、%2$lldメモ"
+          }
+        }
+      }
+    },
+    "%@:%lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@:%2$lld"
+          }
+        }
+      }
+    },
+    "%@%@ · %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "%lld行・%lldメモ" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld行・%2$lldメモ"
+          }
+        }
+      }
+    },
+    "1週間後" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In One Week"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1週間後"
+          }
+        }
+      }
+    },
+    "howm" : {
+
+    },
+    "Markdownハイライト" : {
+
+    },
+    "Markdown原文を直接編集します。既存のBOMと改行を保持します。保存は明示操作です。端末への保存後のクラウド反映はファイルプロバイダが行います。" : {
+
+    },
+    "OK" : {
+
+    },
+    "today、tomorrow、+N、12/25、mon" : {
+
+    },
+    "Todo・予定" : {
+
+    },
+    "Todo・予定（%lld）" : {
+
+    },
+    "Todo（優先度順）" : {
+
+    },
+    "YYYY-MM-DD" : {
+
+    },
+    "カレンダー" : {
+
+    },
+    "キーワード" : {
+
+    },
+    "キーワードを挿入" : {
+
+    },
+    "キャンセル" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
+          }
+        }
+      }
+    },
+    "この日のメモはありません" : {
+
+    },
+    "これからの予定・締切" : {
+
+    },
+    "さらに表示" : {
+
+    },
+    "タイトル（空でも可）" : {
+
+    },
+    "ファイル上限: %lld KiB" : {
+
+    },
+    "ファイル名パターン" : {
+
+    },
+    "フォルダを選択" : {
+
+    },
+    "メモ" : {
+
+    },
+    "メモがありません" : {
+
+    },
+    "やり直す" : {
+
+    },
+    "ランダム" : {
+
+    },
+    "リマインダを完了" : {
+
+    },
+    "リンクを開く" : {
+
+    },
+    "リンク先" : {
+
+    },
+    "一致するメモがありません" : {
+
+    },
+    "今日" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日"
+          }
+        }
+      }
+    },
+    "今日のメモを開く" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Today's Note"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日のメモを開く"
+          }
+        }
+      }
+    },
+    "今日の日付を挿入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert Today's Date"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の日付を挿入"
+          }
+        }
+      }
+    },
+    "作成" : {
+
+    },
+    "保存" : {
+
+    },
+    "保存して閉じる" : {
+
+    },
+    "保存先" : {
+
+    },
+    "保存先フォルダを選択" : {
+
+    },
+    "保存時の競合" : {
+
+    },
+    "元のメモを開く" : {
+
+    },
+    "元ファイルは更新されています。編集内容はこの画面に保持しています。" : {
+
+    },
+    "最新版（読み取り専用）" : {
+
+    },
+    "最新版を確認" : {
+
+    },
+    "最近50件" : {
+
+    },
+    "原文を検索" : {
+
+    },
+    "取り消す" : {
+
+    },
+    "変更" : {
+
+    },
+    "完了" : {
+
+    },
+    "挿入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "挿入"
+          }
+        }
+      }
+    },
+    "挿入される文字列" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text to Insert"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "挿入される文字列"
+          }
+        }
+      }
+    },
+    "操作" : {
+
+    },
+    "操作できません" : {
+
+    },
+    "新しいメモ" : {
+
+    },
+    "新規" : {
+
+    },
+    "新規メモ" : {
+
+    },
+    "日付" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付"
+          }
+        }
+      }
+    },
+    "日付を変更" : {
+
+    },
+    "日付を挿入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert Date"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付を挿入"
+          }
+        }
+      }
+    },
+    "明日" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明日"
+          }
+        }
+      }
+    },
+    "有効な日付を入力してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid date."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効な日付を入力してください。"
+          }
+        }
+      }
+    },
+    "未保存のファイル: %lld" : {
+
+    },
+    "未保存の編集があります" : {
+
+    },
+    "未完了リマインダはありません" : {
+
+    },
+    "検索履歴" : {
+
+    },
+    "正規表現（ICU）" : {
+
+    },
+    "正規表現はICU構文です。入力後に検索キーで実行します。" : {
+
+    },
+    "簡易日付入力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Date Input"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "簡易日付入力"
+          }
+        }
+      }
+    },
+    "索引を再構築" : {
+
+    },
+    "編集と保存" : {
+
+    },
+    "編集を破棄" : {
+
+    },
+    "編集内容を別メモに保存" : {
+
+    },
+    "行検索" : {
+
+    },
+    "表示・読み込み" : {
+
+    },
+    "設定" : {
+
+    },
+    "設定で保存先を選択してください" : {
+
+    },
+    "読み込み中" : {
+
+    },
+    "速記" : {
+
+    },
+    "連結して読む" : {
+
+    },
+    "週の始まりを月曜にする" : {
+
+    },
+    "閉じる" : {
+
+    },
+    "開始前のTodo・過去の予定" : {
+
+    },
+    "関連メモ" : {
+
+    }
+  },
+  "version" : "1.0"
+}
