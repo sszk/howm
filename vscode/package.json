@@ -2,7 +2,7 @@
   "name": "markdown-howm",
   "displayName": "%howm.displayName%",
   "description": "%howm.description%",
-  "version": "0.5.24",
+  "version": "0.5.25",
   "publisher": "local-howm",
   "repository": {
     "type": "git",
@@ -169,6 +169,10 @@
         "icon": "$(check)"
       },
       {
+        "command": "howm.completeTodo",
+        "title": "%howm.completeTodo.title%"
+      },
+      {
         "command": "howm.focusNotesSearch",
         "title": "%howm.focusNotesSearch.title%",
         "icon": "$(search)"
@@ -327,6 +331,10 @@
           "when": "false"
         },
         {
+          "command": "howm.completeTodo",
+          "when": "false"
+        },
+        {
           "command": "howm.pinNote",
           "when": "false"
         },
@@ -412,6 +420,11 @@
           "default": 3,
           "minimum": 0,
           "description": "%howm.todos.dueSoonDays.description%"
+        },
+        "howm.todos.autoSaveOnComplete": {
+          "type": "boolean",
+          "default": false,
+          "description": "%howm.todos.autoSaveOnComplete.description%"
         },
         "howm.onThisDay.enabled": {
           "type": "boolean",

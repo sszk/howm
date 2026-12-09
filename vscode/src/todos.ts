@@ -6,6 +6,7 @@ import { LocalDayClock } from "./local-day";
 
 import {
   TodoGroup,
+  TodoEntry,
   TodoNode,
   ReminderHighlight,
   todoGroups,
@@ -76,6 +77,13 @@ export class TodoProvider
       vscode.window.onDidChangeWindowState((state) => {
         if (state.focused && view.visible)
           void this.refresh().catch((error) => this.showError(error));
+      }),
+      view.onDidChangeCheckboxState((event) => {
+        for (const [entry, checkboxState] of event.items) {
+          if (checkboxState !== vscode.TreeItemCheckboxState.Checked) continue;
+          if (entry?.type === "reminder")
+            void vscode.commands.executeCommand("howm.completeTodo", entry);
+        }
       }),
     );
     this.updateMessage();
@@ -190,6 +198,7 @@ export class TodoProvider
     item.description = `${r.date} ${r.kind}`;
     item.tooltip = `${node.note.title}\n${vscode.Uri.parse(node.note.uri).fsPath}:${r.line + 1}\n${r.date} ${r.kind}${r.days} ${r.text}`;
     item.contextValue = "howm.reminder";
+    item.checkboxState = vscode.TreeItemCheckboxState.Unchecked;
     item.resourceUri = reminderUri(node.id);
     item.iconPath = new vscode.ThemeIcon(
       r.kind === "!"

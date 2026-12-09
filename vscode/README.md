@@ -113,6 +113,8 @@ Todos and Schedule uses the following groups. Completed reminders and empty grou
 
 Each item shows its text, date, and kind. Items without text display **No text**. Hover to see the note title, file location, and line number. Click to navigate to the original reminder line.
 
+Use the checkbox beside an item to complete it in the source note. Set `howm.todos.autoSaveOnComplete` to `true` to save the note immediately; the default is `false`, so the change remains an unsaved editor edit until you save it.
+
 Deadlines (`!`) use orange text and icons from three days before the due date through the due date, and red starting the following day. Today’s events (`@`) are yellow. Todos (`+`), notes to revisit (`-`), and deferred items (`~`) use start dates and are not included in deadline coloring. Change the threshold with `howm.todos.dueSoonDays`; `0` means only the due date is orange. This setting is independent of each reminder’s lead time, such as `7` in `!7`, and does not affect ordering or grouping. Setting changes and date changes update the display automatically.
 
 Customize each color through VS Code’s [`workbench.colorCustomizations`](https://code.visualstudio.com/api/references/theme-color). Light themes use darker shades for readability. Enable `explorer.decorations.colors` (default `true`) to color item text; icons remain colored when it is disabled. For example, add this to `settings.json`:

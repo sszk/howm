@@ -31,6 +31,7 @@ Module._load = function (name, ...args) {
         }
       },
       TreeItemCollapsibleState: { Expanded: 2, Collapsed: 1 },
+      TreeItemCheckboxState: { Unchecked: 0, Checked: 1 },
       ThemeColor: class {
         constructor(id) {
           this.id = id;
@@ -109,6 +110,7 @@ test("Todo labels and icons update on settings, midnight and edits without color
     assert.equal(item("Overdue").iconPath.id, "warning");
     assert.equal(item("Today").iconPath.id, "calendar");
     assert.equal(item("Today").command.command, "howm.openReminder");
+    assert.equal(item("Today").checkboxState, 0);
     const resources = entries().map((e) => provider.getTreeItem(e).resourceUri);
     assert.equal(
       new Set(resources.map((u) => u.toString())).size,

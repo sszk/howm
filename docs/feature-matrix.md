@@ -13,6 +13,7 @@
 | 予定一覧で浮上した締切を除外 | Implemented | Not implemented | Implemented | iOSではTodoと重複 |
 | 開始前のTodo・過去の予定を別一覧で閲覧 | Implemented | Implemented | Not implemented | 時計はMemo・Todo・Scheduleの3ページ |
 | 完了履歴の書き込み・Undo | Implemented | Implemented | N/A | 編集クライアントの操作 |
+| Todoと予定ビューのチェックによる完了・自動保存設定 | Implemented | N/A | N/A | VS Codeは `howm.todos.autoSaveOnComplete` で切替 |
 | 月間カレンダー・週開始日の設定 | Implemented | Implemented | Not implemented | 行本文の差は差分表参照 |
 | メモ単位の固定文字列・正規表現検索、履歴 | Implemented | Implemented | Not implemented | JSとICUの差あり |
 | 行検索と一致箇所への移動 | Implemented | Implemented | Not implemented | VS CodeとiOSは200行ずつ表示 |

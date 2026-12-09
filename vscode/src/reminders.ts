@@ -8,6 +8,7 @@ export async function completeReminder(
   store: Store,
   note: Note,
   reminder: Reminder,
+  autoSave = false,
 ): Promise<boolean> {
   const uri = vscode.Uri.parse(note.uri);
   if (!store.contains(uri)) return false;
@@ -59,6 +60,9 @@ export async function completeReminder(
   const edit = new vscode.WorkspaceEdit();
   edit.replace(uri, range, `[${dateString()}]. ${original.replace("]", "]:")}`);
   const applied = await vscode.workspace.applyEdit(edit);
-  if (applied) await store.read(uri);
+  if (applied) {
+    if (autoSave) await doc.save();
+    await store.read(uri);
+  }
   return applied;
 }

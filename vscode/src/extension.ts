@@ -545,6 +545,7 @@ export async function activate(context: vscode.ExtensionContext) {
       if (!commands.includes("howm.todos.focus")) return undefined;
       todoView = vscode.window.createTreeView<TodoNode>("howm.todos", {
         treeDataProvider: todos,
+        manageCheckboxStateManually: true,
         showCollapseAll: true,
       });
       todos.attach(todoView);
@@ -609,6 +610,14 @@ export async function activate(context: vscode.ExtensionContext) {
   register("completeReminder", async (entry: TodoEntry) => {
     if (entry?.type !== "reminder") return;
     await completeReminder(store, entry.note, entry.reminder);
+    todos.update();
+  });
+  register("completeTodo", async (entry: TodoEntry) => {
+    if (entry?.type !== "reminder") return;
+    const autoSave = vscode.workspace
+      .getConfiguration("howm")
+      .get<boolean>("todos.autoSaveOnComplete", false);
+    await completeReminder(store, entry.note, entry.reminder, autoSave);
     todos.update();
   });
   register("configure", configure);
