@@ -196,6 +196,7 @@ struct RawEditor: UIViewRepresentable {
   var commands: EditorCommands? = nil
   var initialReplacement: TextReplacement? = nil
   var syntaxHighlighting = true
+  var fontSize: CGFloat = 16
   var linkAt: ((Int) -> TappableLink?)? = nil
   var onOpenLink: ((TappableLink) -> Void)? = nil
   func makeUIView(context: Context) -> UITextView {
@@ -205,7 +206,7 @@ struct RawEditor: UIViewRepresentable {
       target: context.coordinator, action: #selector(Coordinator.openTappedLink(_:)))
     tap.delegate = context.coordinator
     view.addGestureRecognizer(tap)
-    view.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
+    view.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
     view.backgroundColor = .systemBackground
     view.textColor = .label
     view.autocorrectionType = .no
@@ -219,6 +220,7 @@ struct RawEditor: UIViewRepresentable {
     view.text = text
     view.selectedRange = initialSelection
     context.coordinator.highlighter.enabled = syntaxHighlighting
+    context.coordinator.highlighter.fontSize = fontSize
     context.coordinator.highlighter.attach(to: view)
     commands?.view = view
     DispatchQueue.main.async {
@@ -237,7 +239,9 @@ struct RawEditor: UIViewRepresentable {
   }
   func updateUIView(_ view: UITextView, context: Context) {
     context.coordinator.parent = self
+    view.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
     context.coordinator.highlighter.enabled = syntaxHighlighting
+    context.coordinator.highlighter.fontSize = fontSize
     if !Howm.literalEqual(view.text, text), view.markedTextRange == nil {
       let old = view.selectedRange
       // Programmatic changes use the text input API so Undo remains available.
@@ -331,6 +335,7 @@ struct EditorView: View {
   let target: EditTarget
   @StateObject private var commands = EditorCommands()
   @AppStorage("markdownHighlighting") private var syntaxHighlighting = true
+  @AppStorage("memoFontSize") private var memoFontSize = 16.0
   @State private var text = ""
   @State private var savedStatus = "端末に保存済み"
   let statusTimer = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
@@ -385,7 +390,8 @@ struct EditorView: View {
                 range: NSRange(
                   location: Howm.offset(line: $0.line, in: text) + $0.range.location,
                   length: $0.range.length), value: Howm.completion($0, today: .local()))
-            }, syntaxHighlighting: syntaxHighlighting, linkAt: link(at:), onOpenLink: follow
+            }, syntaxHighlighting: syntaxHighlighting, fontSize: CGFloat(memoFontSize),
+            linkAt: link(at:), onOpenLink: follow
           ).onChange(of: text) { _, value in store.update(path: target.note.path, text: value) }
         } else {
           ProgressView()

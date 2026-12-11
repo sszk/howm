@@ -8,6 +8,16 @@ import UIKit
 /// with UITextView. Never apply attributes during a text-storage edit or IME input.
 @MainActor final class MarkdownTextHighlighter: NSObject, @preconcurrency NSTextStorageDelegate {
   static let baseFont = UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
+  var fontSize: CGFloat = 16 {
+    didSet {
+      guard fontSize != oldValue else { return }
+      reset = true
+      schedule()
+    }
+  }
+  private var currentBaseFont: UIFont {
+    .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+  }
   private static let headingColor = UIColor { traits in
     traits.userInterfaceStyle == .dark
       ? .systemOrange : UIColor(red: 0.65, green: 0.28, blue: 0.04, alpha: 1)
@@ -108,7 +118,8 @@ import UIKit
     ] {
       storage.removeAttribute(key, range: update.range)
     }
-    storage.addAttributes(Self.baseAttributes, range: update.range)
+    storage.addAttributes(
+      [.font: currentBaseFont, .foregroundColor: UIColor.label], range: update.range)
     if enabled {
       for span in update.spans { apply(span, to: storage) }
       // Code takes precedence even when surrounded by emphasis in source.
@@ -118,7 +129,7 @@ import UIKit
       }
     }
     storage.endEditing()
-    view.typingAttributes = Self.baseAttributes
+    view.typingAttributes = [.font: currentBaseFont, .foregroundColor: UIColor.label]
     if view.selectedRange != selection { view.selectedRange = selection }
     // Resolve attribute layout now so it cannot later scroll the caret into view.
     view.layoutIfNeeded()
@@ -133,11 +144,11 @@ import UIKit
     case .heading(let level):
       // Keep line metrics stable while distinguishing all six levels by weight.
       let weights: [UIFont.Weight] = [.black, .heavy, .bold, .semibold, .medium, .regular]
-      attributes[.font] = UIFont.monospacedSystemFont(ofSize: 16, weight: weights[level - 1])
+      attributes[.font] = UIFont.monospacedSystemFont(ofSize: fontSize, weight: weights[level - 1])
       attributes[.foregroundColor] = Self.headingColor
     case .bold, .italic:
       storage.enumerateAttribute(.font, in: span.range) { value, range, _ in
-        let font = value as? UIFont ?? Self.baseFont
+        let font = value as? UIFont ?? currentBaseFont
         var traits = font.fontDescriptor.symbolicTraits
         traits.insert(span.style == .bold ? .traitBold : .traitItalic)
         if let descriptor = font.fontDescriptor.withSymbolicTraits(traits) {
@@ -154,16 +165,16 @@ import UIKit
       attributes[.foregroundColor] = checked ? UIColor.systemGreen : UIColor.systemOrange
     case .inlineCode:
       attributes = [
-        .font: Self.baseFont, .foregroundColor: UIColor.systemPurple,
+        .font: currentBaseFont, .foregroundColor: UIColor.systemPurple,
         .backgroundColor: UIColor.tertiarySystemFill,
       ]
     case .codeBlock:
       attributes = [
-        .font: Self.baseFont, .foregroundColor: UIColor.secondaryLabel,
+        .font: currentBaseFont, .foregroundColor: UIColor.secondaryLabel,
         .backgroundColor: UIColor.secondarySystemBackground,
       ]
     case .fence:
-      attributes = [.font: Self.baseFont, .foregroundColor: UIColor.secondaryLabel]
+      attributes = [.font: currentBaseFont, .foregroundColor: UIColor.secondaryLabel]
     case .quoteMarker: attributes[.foregroundColor] = UIColor.systemGray
     case .quoteText: attributes[.foregroundColor] = UIColor.secondaryLabel
     }

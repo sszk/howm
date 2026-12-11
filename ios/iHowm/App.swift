@@ -553,6 +553,7 @@ struct SettingsView: View {
   @AppStorage("template") private var template = "# {title}\n\n[{date} {time}]\n\n{body}\n"
   @AppStorage("maximumKB") private var maximumKB = 1024
   @AppStorage("mondayFirst") private var monday = false
+  @AppStorage("memoFontSize") private var memoFontSize = 16.0
   var body: some View {
     NavigationStack {
       Form {
@@ -569,6 +570,11 @@ struct SettingsView: View {
             minHeight: 140)
         }
         Section("表示・読み込み") {
+          VStack(alignment: .leading) {
+            Text("メモの文字サイズ: \(Int(memoFontSize)) pt")
+            Slider(value: $memoFontSize, in: 12...32, step: 1)
+              .accessibilityLabel("メモの文字サイズ")
+          }
           Toggle("週の始まりを月曜にする", isOn: $monday)
           Stepper("ファイル上限: \(maximumKB) KiB", value: $maximumKB, in: 1...102400).onChange(
             of: maximumKB
