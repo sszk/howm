@@ -21,7 +21,7 @@
 | 保存先内の相対Markdownリンクを開く | Implemented | Implemented | Not implemented | VS Codeの標準Markdownリンクはエディタ機能 |
 | 検索結果の連結表示、最近・ランダム、語句による関連メモ | Implemented | Implemented | Not implemented | 時計のMemoは更新順の連続閲覧のみ |
 | ファイルのピン留め | Implemented | Not implemented | Not implemented | VS CodeのglobalState |
-| メモ画面の文字サイズ設定 | N/A | Implemented | Implemented | iOSは12〜32 ptを端末内に保存。Pebbleはウォッチ本文の3段階設定 |
+| Pebble各画面の文字サイズ設定 | N/A | N/A | Implemented | Memo・Todo・Schedule別に設定 |
 | 類似メモ・関連箇所・過去の今日 | Implemented | Not implemented | Not implemented | 共通のキーワード関連メモとは別機能 |
 | URL貼り付け時のタイトル取得・Windowsパス変換 | Implemented | Not implemented | N/A | 拡張コマンド |
 | iCloud Drive上のフォルダーの利用 | Implemented | Implemented | Implemented | デスクトップはマウント済みフォルダー、時計はiPhone経由 |

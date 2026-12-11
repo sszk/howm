@@ -16,12 +16,13 @@
 <button id="pick" disabled>Choose folder</button>
 <button id="clear" disabled>Revoke access</button>
 <section>
-  <label id="size-label" for="text-size">Watch text size</label>
-  <select id="text-size" disabled>
-    <option value="0">Standard</option>
-    <option value="1" selected>Large</option>
-    <option value="2">Extra large</option>
-  </select>
+  <h2 id="size-heading">Text size by screen</h2>
+  <div><label for="text-size-0" data-screen="0">Memo</label>
+    <select id="text-size-0" data-page="0" disabled><option value="0">Standard</option><option value="1" selected>Large</option><option value="2">Extra large</option></select></div>
+  <div><label for="text-size-1" data-screen="1">Todo</label>
+    <select id="text-size-1" data-page="1" disabled><option value="0">Standard</option><option value="1" selected>Large</option><option value="2">Extra large</option></select></div>
+  <div><label for="text-size-2" data-screen="2">Schedule</label>
+    <select id="text-size-2" data-page="2" disabled><option value="0">Standard</option><option value="1" selected>Large</option><option value="2">Extra large</option></select></div>
   <p id="size-status" role="status"></p>
 </section>
 <section>
@@ -40,49 +41,61 @@
   const pick = document.getElementById('pick');
   const clear = document.getElementById('clear');
   const status = document.getElementById('status');
-  const textSize = document.getElementById('text-size');
   const sizeStatus = document.getElementById('size-status');
   const tr = (en, jp) => ja ? jp : en;
   title.textContent = tr('Howm folder', 'Howm フォルダー');
   pick.textContent = tr('Choose folder', 'フォルダーを選択');
   clear.textContent = tr('Revoke access', 'アクセス権を解除');
-  document.getElementById('size-label').textContent = tr('Watch text size', 'ウォッチの文字サイズ');
-  if (ja) ['標準', '大', '特大'].forEach((label, index) => {
-    textSize.options[index].textContent = label;
-  });
-  let savedSize = '1';
-  async function loadTextSize() {
+  document.getElementById('size-heading').textContent = tr(
+    'Text size by screen', '画面ごとの文字サイズ');
+  const textSizes = [...document.querySelectorAll('[data-page]')];
+  if (ja) {
+    ['メモ', 'Todo', 'スケジュール'].forEach((label, index) => {
+      document.querySelector(`[data-screen="${index}"]`).textContent = label;
+    });
+    textSizes.forEach(select => ['標準', '大', '特大'].forEach((label, index) => {
+      select.options[index].textContent = label;
+    }));
+  }
+  const savedSizes = ['1', '1', '1'];
+  async function loadTextSizes() {
     try {
-      const reply = await Pebble.sendMessage('plugin', {type: 'getTextSize'});
-      if (![0, 1, 2].includes(reply.size)) throw new Error('Invalid text size');
-      textSize.value = savedSize = String(reply.size);
-      textSize.disabled = false;
+      const reply = await Pebble.sendMessage('plugin', {type: 'getTextSizes'});
+      if (!Array.isArray(reply.sizes) || reply.sizes.length !== 3 ||
+          reply.sizes.some(size => ![0, 1, 2].includes(size))) throw new Error('Invalid text sizes');
+      textSizes.forEach((select, page) => {
+        select.value = savedSizes[page] = String(reply.sizes[page]);
+        select.disabled = false;
+      });
     } catch (_) {
-      sizeStatus.textContent = tr('Could not load text size.', '文字サイズを読み込めませんでした。');
+      sizeStatus.textContent = tr('Could not load text sizes.', '文字サイズを読み込めませんでした。');
     }
   }
-  textSize.onchange = async () => {
-    textSize.disabled = true;
+  textSizes.forEach(select => select.onchange = async () => {
+    const page = Number(select.dataset.page);
+    select.disabled = true;
     try {
-      const reply = await Pebble.sendMessage('plugin', {type: 'setTextSize', size: Number(textSize.value)});
+      const reply = await Pebble.sendMessage('plugin', {
+        type: 'setTextSize', page, size: Number(select.value),
+      });
       if (!reply.ok) throw new Error('Text size was not saved');
-      savedSize = textSize.value;
+      savedSizes[page] = select.value;
       let applied = false;
       if (Pebble.readyTargets().includes('pkjs')) {
         try {
-          const update = await Pebble.sendMessage('pkjs', {type: 'textSizeChanged'});
+          const update = await Pebble.sendMessage('pkjs', {type: 'textSizesChanged'});
           applied = Boolean(update?.ok);
         } catch (_) {}
       }
       sizeStatus.textContent = applied ? tr('Applied to watch.', 'ウォッチに反映しました。') :
         tr('Saved. Applies when the watch app next connects.', '保存しました。次回ウォッチアプリとの接続時に反映します。');
     } catch (_) {
-      textSize.value = savedSize;
+      select.value = savedSizes[page];
       sizeStatus.textContent = tr('Could not save text size.', '文字サイズを保存できませんでした。');
     } finally {
-      textSize.disabled = false;
+      select.disabled = false;
     }
-  };
+  });
   const startupPage = document.getElementById('startup-page');
   const startupStatus = document.getElementById('startup-status');
   document.getElementById('startup-label').textContent = tr('Show on launch', '起動時に表示する画面');
@@ -150,7 +163,7 @@
   Pebble.addEventListener('ready', event => {
     if (event.target === 'plugin') {
       run();
-      loadTextSize();
+      loadTextSizes();
       loadStartupPage();
     }
   });

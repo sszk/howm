@@ -82,6 +82,7 @@ test('runs the bundled plugin and PKJS with a recursive folder grant and revokes
     setItem: (key, value) => backing.set(key, value),
     removeItem: key => backing.delete(key),
   };
+  backing.set('howm.textSize', '2'); // The old one-size preference migrates to each page.
   let reads = 0;
   let time = +today;
   let granted = true;
@@ -151,11 +152,12 @@ test('runs the bundled plugin and PKJS with a recursive folder grant and revokes
   }
   assert.equal((await configure({type: 'setStartupPage', page: 3})).ok, false);
   assert.equal((await invoke({ ticket: 'external' })).ok, false);
-  assert.equal((await configure({type: 'getTextSize'})).size, 1);
-  assert.equal((await configure({type: 'setTextSize', size: 2})).ok, true);
-  assert.equal((await configure({type: 'setTextSize', size: 9})).ok, false);
+  assert.deepEqual(Array.from((await configure({type: 'getTextSizes'})).sizes), [2, 2, 2]);
+  assert.equal((await configure({type: 'setTextSize', page: 1, size: 0})).ok, true);
+  assert.equal((await configure({type: 'setTextSize', page: 3, size: 1})).ok, false);
+  assert.equal((await configure({type: 'setTextSize', page: 2, size: 9})).ok, false);
   loadPlugin();
-  assert.equal((await configure({type: 'getTextSize'})).size, 2);
+  assert.deepEqual(Array.from((await configure({type: 'getTextSizes'})).sizes), [2, 0, 2]);
   assert.equal((await configure({type: 'set', id: 'chosen'})).ok, true);
   const listeners = new Map();
   const packets = [];
@@ -178,7 +180,9 @@ test('runs the bundled plugin and PKJS with a recursive folder grant and revokes
   listeners.get('ready')();
   assert.equal(packets.at(-1).Hello, 1);
   assert.equal(packets.at(-1).StartupPage, 2);
-  assert.equal(packets.at(-1).TextSize, 2);
+  assert.equal(packets.at(-1).TextSizeMemo, 2);
+  assert.equal(packets.at(-1).TextSizeTodo, 0);
+  assert.equal(packets.at(-1).TextSizeSchedule, 2);
   async function request(id, refresh, page = 0) {
     packets.length = 0;
     await new Promise(resolve => {
@@ -197,16 +201,18 @@ test('runs the bundled plugin and PKJS with a recursive folder grant and revokes
   }));
   assert.equal(startupUpdate.ok, true);
   assert.equal(packets.at(-1).StartupPage, 1);
-  assert.equal(initial.at(-1).TextSize, 2);
+  assert.equal(initial.at(-1).TextSizeMemo, 2);
   assert.match(initial.map(packet => packet.Payload || '').join(''), /BTEST 日本語\n/);
   assert.equal(reads, 3);
   assert(retries > 1);
-  assert.equal((await configure({type: 'setTextSize', size: 0})).ok, true);
+  assert.equal((await configure({type: 'setTextSize', page: 0, size: 0})).ok, true);
   const pushed = await new Promise(respond => listeners.get('configmessage')({
-    data: {type: 'textSizeChanged'}, respond,
+    data: {type: 'textSizesChanged'}, respond,
   }));
   assert.equal(pushed.ok, true);
-  assert.equal(packets.at(-1).TextSize, 0);
+  assert.equal(packets.at(-1).TextSizeMemo, 0);
+  assert.equal(packets.at(-1).TextSizeTodo, 0);
+  assert.equal(packets.at(-1).TextSizeSchedule, 2);
   assert.equal(reads, 3);
   await request(2, true);
   assert.equal(reads, 4); // Only the malformed file needs to be read again.
@@ -225,6 +231,6 @@ test('runs the bundled plugin and PKJS with a recursive folder grant and revokes
   assert.equal(backing.has('howm.cache'), false);
   assert.equal((await configure({type: 'clear'})).ok, true);
   assert.equal(backing.has('howm.folder'), false);
-  assert.equal((await configure({type: 'getTextSize'})).size, 0);
+  assert.deepEqual(Array.from((await configure({type: 'getTextSizes'})).sizes), [0, 0, 2]);
   assert.equal((await request(5, false)).at(-1).Status, 1);
 });

@@ -3,7 +3,10 @@
 
 enum { PAGES = 3, BLOCK_SIZE = 951, ROW_SIZE = 201, HEADER = 42 };
 enum { TEXT_STANDARD, TEXT_LARGE, TEXT_EXTRA_LARGE, TEXT_SIZE_COUNT };
-enum { PERSIST_TEXT_SIZE = 1, PERSIST_STARTUP_PAGE };
+enum {
+  PERSIST_TEXT_SIZE = 1, PERSIST_STARTUP_PAGE, PERSIST_TEXT_SIZE_TODO,
+  PERSIST_TEXT_SIZE_SCHEDULE
+};
 
 typedef struct {
   char text[BLOCK_SIZE];
@@ -16,7 +19,7 @@ static Layer *header, *content;
 static Page pages[PAGES];
 static int tab, target_block, startup_page;
 static bool starting = true;
-static int text_size = TEXT_LARGE;
+static int text_sizes[PAGES] = { TEXT_LARGE, TEXT_LARGE, TEXT_LARGE };
 static bool pending, refresh, bottom, opened;
 static uint32_t request_id;
 static int retries, packets, expected, received;
@@ -48,16 +51,22 @@ static const char *status_label(int status) {
 }
 
 static int inset(void) {
-  return PBL_IF_ROUND_ELSE(layer_get_bounds(window_get_root_layer(window)).size.w / 6, 5);
+  return PBL_IF_ROUND_ELSE(layer_get_bounds(window_get_root_layer(window)).size.w / 4, 5);
 }
 
-static GFont row_font(char type) {
-  static const char *const regular[] = { FONT_KEY_GOTHIC_18, FONT_KEY_GOTHIC_24, FONT_KEY_GOTHIC_28 };
-  static const char *const bold[] = { FONT_KEY_GOTHIC_18_BOLD, FONT_KEY_GOTHIC_24_BOLD, FONT_KEY_GOTHIC_28_BOLD };
-  static const char *const secondary[] = { FONT_KEY_GOTHIC_14, FONT_KEY_GOTHIC_18, FONT_KEY_GOTHIC_24 };
-  if (type == 'B' || type == 'E') return fonts_get_system_font(bold[text_size]);
-  if (type == 'M' || type == 'C') return fonts_get_system_font(secondary[text_size]);
-  return fonts_get_system_font(regular[text_size]);
+static GFont row_font(char type, int size) {
+  static const char *const regular[] = {
+    FONT_KEY_GOTHIC_18, FONT_KEY_GOTHIC_24, FONT_KEY_GOTHIC_28
+  };
+  static const char *const bold[] = {
+    FONT_KEY_GOTHIC_18_BOLD, FONT_KEY_GOTHIC_24_BOLD, FONT_KEY_GOTHIC_28_BOLD
+  };
+  static const char *const secondary[] = {
+    FONT_KEY_GOTHIC_14, FONT_KEY_GOTHIC_18, FONT_KEY_GOTHIC_24
+  };
+  if (type == 'B' || type == 'E') return fonts_get_system_font(bold[size]);
+  if (type == 'M' || type == 'C') return fonts_get_system_font(secondary[size]);
+  return fonts_get_system_font(regular[size]);
 }
 
 static int rows(Page *page, int width, int viewport, GContext *ctx) {
@@ -80,12 +89,14 @@ static int rows(Page *page, int width, int viewport, GContext *ctx) {
       y += 8;
       continue;
     }
-    GFont font = row_font(style);
+    GFont font = row_font(style, text_sizes[page - pages]);
     int height = graphics_text_layout_get_content_size(
-        length ? row : "A", font, GRect(0, 0, width, 4096), GTextOverflowModeWordWrap, GTextAlignmentLeft).h + 2;
+        length ? row : "A", font, GRect(0, 0, width, 4096),
+        GTextOverflowModeWordWrap, GTextAlignmentLeft).h + 2;
     if (!length) height = (height + 1) / 2;
     if (ctx && length && draw_y + height > 0 && draw_y < viewport) {
-      graphics_context_set_text_color(ctx, style == 'E' ? PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack) : GColorBlack);
+      graphics_context_set_text_color(ctx, style == 'E'
+          ? PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack) : GColorBlack);
       graphics_draw_text(ctx, row, font, GRect(left, draw_y, width, height),
           GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
     }
@@ -116,7 +127,8 @@ static void draw_header(Layer *layer, GContext *ctx) {
   } else {
     line[0] = 0;
   }
-  graphics_draw_text(ctx, line, fonts_get_system_font(FONT_KEY_GOTHIC_14), GRect(left, 22, width - 2 * left, 18),
+  graphics_draw_text(ctx, line, fonts_get_system_font(FONT_KEY_GOTHIC_14),
+      GRect(left, 22, width - 2 * left, 18),
       GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
 }
 
@@ -128,7 +140,8 @@ static void draw_body(Layer *layer, GContext *ctx) {
     rows(page, bounds.size.w - 2 * inset(), bounds.size.h, ctx);
   } else if (!pending) {
     graphics_context_set_text_color(ctx, GColorBlack);
-    graphics_draw_text(ctx, !page->stamp && page->status ? status_label(page->status) : empty[tab], row_font('N'),
+    graphics_draw_text(ctx, !page->stamp && page->status
+        ? status_label(page->status) : empty[tab], row_font('N', text_sizes[tab]),
         GRect(inset(), 4, bounds.size.w - 2 * inset(), bounds.size.h - 8),
         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
   }
@@ -153,15 +166,24 @@ static bool valid_text_size(int size) {
   return size >= TEXT_STANDARD && size < TEXT_SIZE_COUNT;
 }
 
-static void apply_text_size(int size) {
-  if (!valid_text_size(size) || size == text_size) return;
-  text_size = size;
-  persist_write_int(PERSIST_TEXT_SIZE, text_size);
+static void apply_text_sizes(const int *sizes) {
+  bool changed = false;
+  const int keys[PAGES] = {
+    PERSIST_TEXT_SIZE, PERSIST_TEXT_SIZE_TODO, PERSIST_TEXT_SIZE_SCHEDULE
+  };
   for (int i = 0; i < PAGES; ++i) {
-    Page *page = &pages[i];
-    int old_max = max_offset(page);
-    page->height = measure_page(page);
-    page->offset = old_max ? page->offset * max_offset(page) / old_max : 0;
+    if (!valid_text_size(sizes[i]) || sizes[i] == text_sizes[i]) continue;
+    text_sizes[i] = sizes[i];
+    persist_write_int(keys[i], text_sizes[i]);
+    changed = true;
+  }
+  if (changed) {
+    for (int i = 0; i < PAGES; ++i) {
+      Page *page = &pages[i];
+      int old_max = max_offset(page);
+      page->height = measure_page(page);
+      page->offset = old_max ? page->offset * max_offset(page) / old_max : 0;
+    }
   }
   redraw();
 }
@@ -227,9 +249,12 @@ static bool number(DictionaryIterator *message, uint32_t key, int *result) {
 }
 
 static void inbox(DictionaryIterator *message, void *context) {
-  int size;
-  bool has_size = number(message, MESSAGE_KEY_TextSize, &size);
-  if (has_size && !dict_find(message, MESSAGE_KEY_Request)) apply_text_size(size);
+  int sizes[PAGES];
+  bool has_sizes =
+      number(message, MESSAGE_KEY_TextSizeMemo, &sizes[0]) &&
+      number(message, MESSAGE_KEY_TextSizeTodo, &sizes[1]) &&
+      number(message, MESSAGE_KEY_TextSizeSchedule, &sizes[2]);
+  if (has_sizes) apply_text_sizes(sizes);
   if (dict_find(message, MESSAGE_KEY_Reset)) {
     memset(pages, 0, sizeof(pages));
     fetch(0, true, false);
@@ -286,7 +311,7 @@ static void inbox(DictionaryIterator *message, void *context) {
   }
   pending = false;
   cancel_timer();
-  if (has_size) apply_text_size(size);
+  if (has_sizes) apply_text_sizes(sizes);
   if (status >= 1 && status <= 3) memset(pages, 0, sizeof(pages));
   Page *current = &pages[tab];
   current->status = status;
@@ -340,9 +365,13 @@ static void clicks(void *context) {
 }
 
 int main(void) {
-  if (persist_exists(PERSIST_TEXT_SIZE)) {
-    int saved_size = persist_read_int(PERSIST_TEXT_SIZE);
-    if (valid_text_size(saved_size)) text_size = saved_size;
+  int old_size = persist_exists(PERSIST_TEXT_SIZE) ? persist_read_int(PERSIST_TEXT_SIZE) : TEXT_LARGE;
+  const int size_keys[PAGES] = {
+    PERSIST_TEXT_SIZE, PERSIST_TEXT_SIZE_TODO, PERSIST_TEXT_SIZE_SCHEDULE
+  };
+  for (int i = 0; i < PAGES; ++i) {
+    int size = persist_exists(size_keys[i]) ? persist_read_int(size_keys[i]) : old_size;
+    if (valid_text_size(size)) text_sizes[i] = size;
   }
   int preferred = persist_read_int(PERSIST_STARTUP_PAGE);
   if (preferred >= 0 && preferred < PAGES) tab = startup_page = preferred;
@@ -351,8 +380,11 @@ int main(void) {
   window_set_click_config_provider(window, clicks);
   Layer *root = window_get_root_layer(window);
   GRect bounds = layer_get_bounds(root);
-  header = layer_create(GRect(0, 0, bounds.size.w, HEADER));
-  content = layer_create(GRect(0, HEADER, bounds.size.w, bounds.size.h - HEADER - PBL_IF_ROUND_ELSE(HEADER, 0)));
+  int body_top = PBL_IF_ROUND_ELSE(bounds.size.h / 2 - 56, HEADER);
+  int header_top = PBL_IF_ROUND_ELSE(bounds.size.h - HEADER - 20, 0);
+  header = layer_create(GRect(0, header_top, bounds.size.w, HEADER));
+  int body_height = PBL_IF_ROUND_ELSE(header_top - body_top, bounds.size.h - HEADER);
+  content = layer_create(GRect(0, body_top, bounds.size.w, body_height));
   layer_set_clips(content, true);
   layer_set_update_proc(header, draw_header);
   layer_set_update_proc(content, draw_body);

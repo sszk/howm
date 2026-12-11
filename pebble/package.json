@@ -1,6 +1,6 @@
 {
   "name": "pebble-howm-viewer",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "author": "Pebble Howm Viewer contributors",
   "private": true,
   "keywords": ["pebble-app"],
@@ -21,7 +21,7 @@
     "targetPlatforms": ["basalt", "emery", "flint", "gabbro"],
     "watchapp": { "watchface": false },
     "capabilities": ["configurable"],
-    "messageKeys": ["Request", "Page", "Block", "Refresh", "Packet", "Count", "Total", "Payload", "Status", "Stamp", "Hello", "Reset", "TextSize", "StartupPage"],
+    "messageKeys": ["Request", "Page", "Block", "Refresh", "Packet", "Count", "Total", "Payload", "Status", "Stamp", "Hello", "Reset", "TextSizeMemo", "TextSizeTodo", "TextSizeSchedule", "StartupPage"],
     "resources": { "media": [] },
     "configPage": "config.html",
     "usesPermissions": [

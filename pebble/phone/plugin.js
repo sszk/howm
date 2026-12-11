@@ -1,6 +1,6 @@
 import { files, readUtf8 } from './files.mjs';
 import { parseFile, makePages } from './pages.mjs';
-import { readTextSize, writeTextSize, readStartupPage, writeStartupPage } from './settings.mjs';
+import { readTextSizes, writeTextSize, readStartupPage, writeStartupPage } from './settings.mjs';
 
 const FOLDER = 'howm.folder';
 const TICKET = 'howm.ticket';
@@ -24,8 +24,8 @@ function accessError(error) {
 }
 
 async function configure(message) {
-  if (message.type === 'getTextSize') return { size: readTextSize() };
-  if (message.type === 'setTextSize') return { ok: writeTextSize(message.size) };
+  if (message.type === 'getTextSizes') return { sizes: readTextSizes() };
+  if (message.type === 'setTextSize') return { ok: writeTextSize(message.page, message.size) };
   if (message.type === 'getStartupPage') return { page: readStartupPage() };
   if (message.type === 'setStartupPage') return { ok: writeStartupPage(message.page) };
   const previous = localStorage.getItem(FOLDER);
