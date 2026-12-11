@@ -81,7 +81,9 @@ static int rows(Page *page, int width, int viewport, GContext *ctx) {
     memcpy(row, line, length);
     row[length] = 0;
     line = end + 1;
-    int draw_y = y - page->offset;
+    int center_offset = ctx && page->height < viewport
+        ? (viewport - page->height) / 2 : 0;
+    int draw_y = y - page->offset + center_offset;
     if (ctx && draw_y >= viewport) break;
     if (style == 'S') {
       if (ctx && draw_y >= 0 && draw_y < viewport)
@@ -380,9 +382,12 @@ int main(void) {
   window_set_click_config_provider(window, clicks);
   Layer *root = window_get_root_layer(window);
   GRect bounds = layer_get_bounds(root);
-  int header_top = PBL_IF_ROUND_ELSE(bounds.size.h * 13 / 100, 0);
-  int body_top = PBL_IF_ROUND_ELSE(bounds.size.h * 29 / 100, HEADER);
-  int body_bottom = PBL_IF_ROUND_ELSE(bounds.size.h * 80 / 100,
+  int header_top = PBL_IF_ROUND_ELSE(bounds.size.h * 9 / 100, 0);
+  int round_body_top = bounds.size.h * 25 / 100;
+  int header_bottom = header_top + HEADER + 4;
+  if (round_body_top < header_bottom) round_body_top = header_bottom;
+  int body_top = PBL_IF_ROUND_ELSE(round_body_top, HEADER);
+  int body_bottom = PBL_IF_ROUND_ELSE(bounds.size.h * 90 / 100,
       bounds.size.h - HEADER);
   header = layer_create(GRect(0, header_top, bounds.size.w, HEADER));
   content = layer_create(GRect(0, body_top, bounds.size.w, body_bottom - body_top));
