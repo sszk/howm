@@ -380,11 +380,12 @@ int main(void) {
   window_set_click_config_provider(window, clicks);
   Layer *root = window_get_root_layer(window);
   GRect bounds = layer_get_bounds(root);
-  int body_top = PBL_IF_ROUND_ELSE(bounds.size.h / 2 - 56, HEADER);
-  int header_top = PBL_IF_ROUND_ELSE(bounds.size.h - HEADER - 20, 0);
+  int header_top = PBL_IF_ROUND_ELSE(bounds.size.h * 13 / 100, 0);
+  int body_top = PBL_IF_ROUND_ELSE(bounds.size.h * 29 / 100, HEADER);
+  int body_bottom = PBL_IF_ROUND_ELSE(bounds.size.h * 80 / 100,
+      bounds.size.h - HEADER);
   header = layer_create(GRect(0, header_top, bounds.size.w, HEADER));
-  int body_height = PBL_IF_ROUND_ELSE(header_top - body_top, bounds.size.h - HEADER);
-  content = layer_create(GRect(0, body_top, bounds.size.w, body_height));
+  content = layer_create(GRect(0, body_top, bounds.size.w, body_bottom - body_top));
   layer_set_clips(content, true);
   layer_set_update_proc(header, draw_header);
   layer_set_update_proc(content, draw_body);
