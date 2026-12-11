@@ -25,11 +25,11 @@ Howm の解析と分類は [Markdown Howm 851415b](https://github.com/sszk/vscod
 | SDK 4.44 | basalt、emery、flint、gabbro 向けビルド成功 |
 | Node テスト | 入れ子の列挙、UTF-8 の検証、Markdown、Todo の優先度・予定の時刻順、再起動を模したプラグインの再生成、差分再利用と権限解除、途中再送、3,000 件のブロック・通信境界 |
 | Pebble Time 2 エミュレーター | PBW インストールと未設定表示。仮想フォルダーからプラグイン → PKJS → C の転送、[公式言語パック](https://github.com/coredevices/pebbleos-translations/releases/tag/packs-45860324977-1) による日英混在の描画・折り返し、下ボタン長押しとページ切り替え、Memo のスクロール復元 |
-| Pebble Round 2 エミュレーター | 仮想フォルダーからの受信、上部ヘッダー・円形画面内の本文の描画、短い本文の縦中央配置をスクリーンショットで確認 |
+| Pebble Round 2 エミュレーター | 仮想フォルダーからの受信、上部ヘッダー・円周に合わせて広げた本文幅、短い本文の縦中央配置をスクリーンショットで確認 |
 | Pebble 2 Duo エミュレーター | 仮想フォルダーからの受信と 144 × 168 のモノクロ画面のレイアウト |
 | iPhone・Pebble 実機 | 未確認。iCloud Drive、Bluetooth、実機のフォント・メモリ挙動の確認が必要 |
 
-画面別文字サイズはMemo・Todo・Scheduleの各選択値を設定画面、PKJS、ウォッチ間で往復させ、旧共通設定からの移行をNodeテストで確認する。Round 2では円周でヘッダー文字が欠けない上端近くにヘッダーを置き、円形の下部まで本文領域を広げ、短い本文を縦中央に配置するレイアウトをエミュレーターのスクリーンショットで確認した。日本語はエミュレーターへ言語パックを入れていないため豆腐表示で、実機確認が残る。
+画面別文字サイズはMemo・Todo・Scheduleの各選択値を設定画面、PKJS、ウォッチ間で往復させ、旧共通設定からの移行をNodeテストで確認する。Round 2では円周でヘッダー文字が欠けない上端近くにヘッダーを置き、円周に合わせた本文幅と短い本文の縦中央配置をエミュレーターのスクリーンショットで確認した。日本語はエミュレーターへ言語パックを入れていないため豆腐表示で、実機確認が残る。
 
 エミュレーターでサンプルを表示する場合は、通常ビルドに続いて `node tools/emulator-pbw.mjs` を実行し、`pebble install --emulator emery build/PebbleHowmViewer-emulator.pbw` を使う。サンプル専用 PBW は iOS Files API を仮想ハンドルに置き換えるので、試験後は通常の PBW に戻す。日本語は `pebble fw --emulator emery install-lang <ja_JP.pbl>` で確認できる。
 

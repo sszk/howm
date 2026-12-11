@@ -51,7 +51,7 @@ static const char *status_label(int status) {
 }
 
 static int inset(void) {
-  return PBL_IF_ROUND_ELSE(layer_get_bounds(window_get_root_layer(window)).size.w / 4, 5);
+  return PBL_IF_ROUND_ELSE(layer_get_bounds(window_get_root_layer(window)).size.w / 6, 5);
 }
 
 static GFont row_font(char type, int size) {
@@ -387,7 +387,7 @@ int main(void) {
   int header_bottom = header_top + HEADER + 4;
   if (round_body_top < header_bottom) round_body_top = header_bottom;
   int body_top = PBL_IF_ROUND_ELSE(round_body_top, HEADER);
-  int body_bottom = PBL_IF_ROUND_ELSE(bounds.size.h * 90 / 100,
+  int body_bottom = PBL_IF_ROUND_ELSE(bounds.size.h * 86 / 100,
       bounds.size.h - HEADER);
   header = layer_create(GRect(0, header_top, bounds.size.w, HEADER));
   content = layer_create(GRect(0, body_top, bounds.size.w, body_bottom - body_top));
